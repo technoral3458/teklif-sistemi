@@ -73,7 +73,7 @@ async def bulk_dealers(request: Request):
         return RedirectResponse(
             "/dealers?" + urlencode({"msg": "Geçersiz işlem.", "msg_type": "error"}), 303)
 
-    skipped = len(ids) - n
+    skipped = len(udb.parse_ids(ids)) - n
     if skipped > 0:
         msg += f" ({skipped} hesap korumalı olduğu için atlandı.)"
     return RedirectResponse(

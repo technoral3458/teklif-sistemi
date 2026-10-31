@@ -313,7 +313,10 @@ document.addEventListener("DOMContentLoaded", function () {
 // Onay kutuları tabloda ama HTML5 form="" ile dışarıdaki toplu forma bağlı;
 // satır içindeki onayla/sil formları bozulmasın diye tablo forma sarılmıyor.
 function _bulkBoxes(pane) {
-  return Array.from(document.querySelectorAll('.bulk-chk[data-pane="' + pane + '"]'));
+  // Aynı kayıt hem tabloda hem kartta duruyor; ekranda hangisi açıksa
+  // yalnızca o sayılır, yoksa her kayıt iki kez seçilmiş görünür.
+  return Array.from(document.querySelectorAll('.bulk-chk[data-pane="' + pane + '"]'))
+    .filter(b => b.offsetParent !== null);
 }
 
 function bulkSync(pane) {
@@ -329,7 +332,11 @@ function bulkSync(pane) {
 }
 
 function bulkAll(pane, state) {
-  _bulkBoxes(pane).forEach(b => b.checked = state);
+  // Gizli kopyaları da temizle: görünmez bir kutu seçili kalırsa
+  // kullanıcının görmediği bir kayıt işleme girerdi.
+  document.querySelectorAll('.bulk-chk[data-pane="' + pane + '"]')
+    .forEach(b => b.checked = false);
+  if (state) _bulkBoxes(pane).forEach(b => b.checked = true);
   bulkSync(pane);
 }
 

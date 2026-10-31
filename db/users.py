@@ -219,6 +219,14 @@ def delete_user(uid):
         c.execute("DELETE FROM users WHERE id=? AND role!='admin'",(uid,))
 
 
+def parse_ids(ids):
+    """Formdan gelen kimlikleri sayıya çevirip tekilleştirir.
+
+    Aynı kayıt dar ekranda hem tabloda hem kartta durduğu için form iki
+    kez gönderebilir; "kaç tanesi atlandı" sayısı buna takılmasın."""
+    return {int(i) for i in ids if str(i).strip().isdigit()}
+
+
 def _safe_ids(ids, protect_id=None):
     """Toplu işlem için kimlikleri süzer.
 
@@ -226,7 +234,7 @@ def _safe_ids(ids, protect_id=None):
     modu verilmiş hesaplar ve işlemi yapanın kendisi. Yanlışlıkla "tümünü
     seç" yapılması yetkili bir hesabı silmemeli; tekil silme düğmesi
     (bilinçli bir işlem) bu hesaplar için çalışmaya devam eder."""
-    want = {int(i) for i in ids if str(i).strip().isdigit()}
+    want = parse_ids(ids)
     want.discard(int(protect_id) if protect_id else -1)
     if not want:
         return []
