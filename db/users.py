@@ -9,9 +9,21 @@ def _c():
     return con
 
 def _acol(cur, tbl, col, typ):
+    """Kolon yoksa ekler.
+
+    Servis --workers 2 ile çalıştığı için iki worker açılışta aynı anda
+    buraya giriyor: ikisi de kolonu yok görüp eklemeye kalkıyor ve geç
+    kalan "duplicate column name" alıyordu. O hata uygulamanın hiç
+    açılmamasına yol açtığı için, kolon zaten varsa sessizce geçiyoruz.
+    """
     cols = [r[1] for r in cur.execute(f"PRAGMA table_info({tbl})").fetchall()]
-    if col not in cols:
+    if col in cols:
+        return
+    try:
         cur.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {typ}")
+    except sqlite3.OperationalError as e:
+        if "duplicate column" not in str(e).lower():
+            raise
 
 def init():
     with _c() as c:
@@ -58,8 +70,11 @@ def init():
         existing = c.execute("SELECT id FROM users WHERE role='admin' LIMIT 1").fetchone()
         if not existing:
             h = bcrypt.hashpw(ADMIN_PASS.encode(), bcrypt.gensalt()).decode()
+            # "OR IGNORE": servis --workers 2 ile çalışıyor; boş bir veritabanında
+            # iki worker da yönetici yok görüp aynı e-postayı eklemeye kalkar,
+            # ikincisi UNIQUE hatası alır ve uygulama hiç açılmazdı.
             c.execute(
-                "INSERT INTO users(email,password,company_name,role,user_type,is_approved,is_active,can_view_costs) VALUES(?,?,?,'admin','admin',1,1,1)",
+                "INSERT OR IGNORE INTO users(email,password,company_name,role,user_type,is_approved,is_active,can_view_costs) VALUES(?,?,?,'admin','admin',1,1,1)",
                 (ADMIN_EMAIL, h, ADMIN_COMPANY),
             )
         else:

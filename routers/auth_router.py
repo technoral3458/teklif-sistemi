@@ -27,10 +27,20 @@ def _login_page(request, **extra):
 
     Soru tek kullanımlıktır; hata ekranında eskisini tekrar göstermek
     kullanıcıyı kesin ikinci bir hataya sürükler.
+
+    Soru üretmek veritabanına yazmayı gerektiriyor. Disk dolduğunda ya da
+    veritabanı kilitlendiğinde bu iş başarısız olursa giriş ekranının
+    tamamen kapanmaması gerekir: kimse sisteme giremez hale gelir. O yüzden
+    hata yutuluyor ve sayfa sorusuz açılıyor — giriş çalışmaya devam eder,
+    kayıt ise boş soru kimliğini kabul etmeyeceği için kapalı kalır.
     """
+    try:
+        cid = security.new_captcha()
+    except Exception:
+        cid = ""
     return templates.TemplateResponse(request, "login.html", {
         **_admin_ctx(),
-        "captcha_id": security.new_captcha(),
+        "captcha_id": cid,
         **extra,
     })
 
@@ -84,7 +94,10 @@ async def do_login(request: Request,
             msg="Hesabınız henüz onaylanmamış. Admin onayı bekleniyor.",
             msg_type="warning",
         )
-    udb.touch_login(u["id"])
+    try:
+        udb.touch_login(u["id"])
+    except Exception:
+        pass          # son giriş damgası tutulamadıysa da giriş engellenmesin
     resp = RedirectResponse("/", 303)
     resp.set_cookie(
         "session",

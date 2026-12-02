@@ -11,9 +11,21 @@ def _c():
 
 
 def _acol(cur, tbl, col, typ):
+    """Kolon yoksa ekler.
+
+    Servis --workers 2 ile çalıştığı için iki worker açılışta aynı anda
+    buraya giriyor: ikisi de kolonu yok görüp eklemeye kalkıyor ve geç
+    kalan "duplicate column name" alıyordu. O hata uygulamanın hiç
+    açılmamasına yol açtığı için, kolon zaten varsa sessizce geçiyoruz.
+    """
     cols = [r[1] for r in cur.execute(f"PRAGMA table_info({tbl})").fetchall()]
-    if col not in cols:
+    if col in cols:
+        return
+    try:
         cur.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {typ}")
+    except sqlite3.OperationalError as e:
+        if "duplicate column" not in str(e).lower():
+            raise
 
 
 def init():
@@ -30,8 +42,10 @@ def init():
             email TEXT DEFAULT '',
             logo_path TEXT DEFAULT ''
         )""")
-        if not cur.execute("SELECT id FROM company_profile WHERE id=1").fetchone():
-            cur.execute("INSERT INTO company_profile(id) VALUES(1)")
+        # "OR IGNORE": servis --workers 2 ile çalışıyor. Önce bak-sonra-ekle
+        # yaparsak iki worker da boş görüp eklemeye kalkıyor, ikincisi
+        # UNIQUE hatası alıyor ve uygulama hiç açılmıyordu.
+        cur.execute("INSERT OR IGNORE INTO company_profile(id) VALUES(1)")
 
         cur.execute("""CREATE TABLE IF NOT EXISTS categories(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -276,11 +290,16 @@ def init():
             sort_order INTEGER DEFAULT 0,
             is_active INTEGER DEFAULT 1
         )""")
-        # Seed defaults if empty
-        _cnt = cur.execute("SELECT COUNT(*) FROM delivery_terms").fetchone()[0]
-        if _cnt == 0:
-            cur.execute("INSERT INTO delivery_terms(name,discount_pct,sort_order) VALUES(?,?,?)", ("Antrepo Teslim (DDP)", 0, 1))
-            cur.execute("INSERT INTO delivery_terms(name,discount_pct,sort_order) VALUES(?,?,?)", ("Liman Teslim (FOB)", 10, 2))
+        # Varsayılanlar. Kontrol ile ekleme tek bir SQL cümlesinde yapılıyor:
+        # ayrı ayrı yapılsaydı iki worker da "tablo boş" görüp aynı satırları
+        # iki kez eklerdi. (name üzerinde UNIQUE yok, OR IGNORE yetmez.)
+        for _name, _disc, _ord in [("Antrepo Teslim (DDP)", 0, 1),
+                                   ("Liman Teslim (FOB)", 10, 2)]:
+            cur.execute(
+                "INSERT INTO delivery_terms(name,discount_pct,sort_order)"
+                " SELECT ?,?,? WHERE NOT EXISTS"
+                " (SELECT 1 FROM delivery_terms WHERE name=?)",
+                (_name, _disc, _ord, _name))
 
         # delivery_term_id + delivery_term_discount on offers
         _acol(cur, "offers", "delivery_term_id",       "INTEGER DEFAULT NULL")
@@ -300,7 +319,7 @@ def init():
         existing = cur.execute("SELECT COUNT(*) FROM production_steps").fetchone()[0]
         if existing == 0:
             cur.executemany(
-                "INSERT INTO production_steps(code,label_tr,label_en,label_zh,sort_order) VALUES(?,?,?,?,?)",
+                "INSERT OR IGNORE INTO production_steps(code,label_tr,label_en,label_zh,sort_order) VALUES(?,?,?,?,?)",
                 [
                     ('in_production', 'Üretimde', 'In Production', '生产中', 1),
                     ('completed', 'Tamamlandı', 'Completed', '已完成', 2),

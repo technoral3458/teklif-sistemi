@@ -154,6 +154,12 @@
 
           <div class="form-group">
             <label class="form-label" data-i18n="cap_label">Güvenlik Doğrulaması</label>
+            {% if not captcha_id %}
+            <div class="alert alert-warning" style="font-size:12.5px;margin:0;">
+              Doğrulama sorusu şu an üretilemiyor; kayıt geçici olarak kapalı.
+              Lütfen bizimle telefonla iletişime geçin.
+            </div>
+            {% else %}
             <div class="cap-row">
               <img id="capImg" class="cap-img" src="/captcha/{{ captcha_id }}.png"
                    alt="Doğrulama sorusu" data-i18n-alt="cap_alt" />
@@ -167,6 +173,7 @@
             <p style="font-size:11px;color:var(--text-muted);margin:6px 0 0;" data-i18n="cap_hint">
               Resimdeki işlemin sonucunu yazın. Okunmuyorsa ⟳ ile yeni soru alın.
             </p>
+            {% endif %}
           </div>
 
           <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;" data-i18n="btn_register">Kayıt Ol</button>
