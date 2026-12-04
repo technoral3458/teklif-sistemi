@@ -101,7 +101,9 @@
                 {{ o.manufacturer_id or 0 }},
                 {{ (o.requires_option_ids or "")|tojson }},
                 {{ o.purchase_price|float if o.purchase_price != none else 0 }},
-                {{ (o.purchase_currency or "USD")|tojson }}
+                {{ (o.purchase_currency or "USD")|tojson }},
+                {{ (o.name_ro or "")|tojson }},
+                {{ (o.description_ro or "")|tojson }}
               )' title="{{ T.btn_edit }}" style="padding:6px 8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
               {% if user.role == 'admin' %}
               <button class="btn btn-outline btn-sm" title="Kopyala" style="padding:6px 8px;" onclick='editOpt(
@@ -120,7 +122,10 @@
                 {{ (o.name_en or "")|tojson }},
                 {{ (o.description_en or "")|tojson }},
                 {{ (o.name_zh or "")|tojson }},
-                {{ (o.description_zh or "")|tojson }}
+                {{ (o.description_zh or "")|tojson }},
+                0, '', 0, 'USD',
+                {{ (o.name_ro or "")|tojson }},
+                {{ (o.description_ro or "")|tojson }}
               )'>📋</button>
               <form method="post" action="/options/delete" onsubmit="return confirmDelete(this)" style="margin:0;">
                 <input type="hidden" name="id" value="{{ o.id }}" />
@@ -196,6 +201,14 @@
               <div class="form-group">
                 <label class="form-label">🇨🇳 {{ T.trans_zh_desc }}</label>
                 <textarea name="description_zh" id="odesc_zh" class="form-control" rows="2"></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">🇷🇴 {{ T.trans_romanian }}</label>
+                <input type="text" name="name_ro" id="oname_ro" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">🇷🇴 {{ T.trans_ro_desc }}</label>
+                <textarea name="description_ro" id="odesc_ro" class="form-control" rows="2"></textarea>
               </div>
             </div>
           </div>
@@ -402,6 +415,8 @@ function newOpt() {
   document.getElementById('odesc_en').value = '';
   document.getElementById('oname_zh').value = '';
   document.getElementById('odesc_zh').value = '';
+  document.getElementById('oname_ro').value = '';
+  document.getElementById('odesc_ro').value = '';
   document.getElementById('ovideo_url').value = '';
   const mfrSel = document.getElementById('omanufacturer_id');
   if (mfrSel) mfrSel.value = 0;
@@ -409,7 +424,7 @@ function newOpt() {
   openModal('optModal');
 }
 
-function editOpt(id, name, desc, price, currency, catIds, qtyType, conflict, imagePath, imagePriority, varImagePath, videoUrl, nameEn, descEn, nameZh, descZh, manufacturerId, requiresOptionIds, purchasePrice, purchaseCurrency) {
+function editOpt(id, name, desc, price, currency, catIds, qtyType, conflict, imagePath, imagePriority, varImagePath, videoUrl, nameEn, descEn, nameZh, descZh, manufacturerId, requiresOptionIds, purchasePrice, purchaseCurrency, nameRo, descRo) {
   document.getElementById('optModalTitle').textContent = '{{ T.btn_edit }} {{ T.options_title }}';
   document.getElementById('oid').value = id;
   document.getElementById('oname').value = name;
@@ -430,6 +445,8 @@ function editOpt(id, name, desc, price, currency, catIds, qtyType, conflict, ima
   document.getElementById('odesc_en').value = descEn || '';
   document.getElementById('oname_zh').value = nameZh || '';
   document.getElementById('odesc_zh').value = descZh || '';
+  document.getElementById('oname_ro').value = nameRo || '';
+  document.getElementById('odesc_ro').value = descRo || '';
   document.getElementById('ovideo_url').value = videoUrl || '';
   const mfrSel = document.getElementById('omanufacturer_id');
   if (mfrSel) mfrSel.value = manufacturerId || 0;
@@ -450,18 +467,21 @@ async function autoTranslateOpt() {
   const nameTR = (document.getElementById('oname')?.value || '').trim();
   const nameEN = (document.getElementById('oname_en')?.value || '').trim();
   const nameZH = (document.getElementById('oname_zh')?.value || '').trim();
+  const nameRO = (document.getElementById('oname_ro')?.value || '').trim();
   const descTR = (document.getElementById('odesc')?.value || '').trim();
   const descEN = (document.getElementById('odesc_en')?.value || '').trim();
   const descZH = (document.getElementById('odesc_zh')?.value || '').trim();
+  const descRO = (document.getElementById('odesc_ro')?.value || '').trim();
 
   const scores = {
     tr: (nameTR ? 2 : 0) + (descTR ? 1 : 0),
     en: (nameEN ? 2 : 0) + (descEN ? 1 : 0),
     zh: (nameZH ? 2 : 0) + (descZH ? 1 : 0),
+    ro: (nameRO ? 2 : 0) + (descRO ? 1 : 0),
   };
   const srcLang = Object.entries(scores).sort((a,b) => b[1]-a[1])[0][0];
-  const nameMap = {tr: nameTR, en: nameEN, zh: nameZH};
-  const descMap = {tr: descTR, en: descEN, zh: descZH};
+  const nameMap = {tr: nameTR, en: nameEN, zh: nameZH, ro: nameRO};
+  const descMap = {tr: descTR, en: descEN, zh: descZH, ro: descRO};
 
   const texts = {};
   if (nameMap[srcLang]) texts['name'] = nameMap[srcLang];
@@ -473,7 +493,7 @@ async function autoTranslateOpt() {
     return;
   }
 
-  const targetLangs = ['tr','en','zh'].filter(l => l !== srcLang);
+  const targetLangs = ['tr','en','zh','ro'].filter(l => l !== srcLang);
   btn.disabled = true;
   btn.textContent = '⏳ Çevriliyor...';
   status.style.display = 'block';
@@ -494,6 +514,7 @@ async function autoTranslateOpt() {
       if (lang === 'tr') { setV('oname', vals.name); setV('odesc', vals.description); }
       if (lang === 'en') { setV('oname_en', vals.name); setV('odesc_en', vals.description); }
       if (lang === 'zh') { setV('oname_zh', vals.name); setV('odesc_zh', vals.description); }
+      if (lang === 'ro') { setV('oname_ro', vals.name); setV('odesc_ro', vals.description); }
     }
     status.style.color = '#22c55e';
     status.textContent = '✓ Çeviri tamamlandı. Kaydetmeyi unutmayın.';

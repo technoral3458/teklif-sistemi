@@ -24,7 +24,7 @@
 {% for s in production_steps %}
   {% if s.code == (offer.mfr_status or '') %}
     {% set ns.current_sort = s.sort_order %}
-    {% set ns.step_label = s.label_zh if user.lang == 'zh' else (s.label_en if user.lang == 'en' else s.label_tr) %}
+    {% set ns.step_label = s.label_zh if user.lang == 'zh' else (s.label_ro if user.lang == 'ro' else (s.label_en if user.lang == 'en' else s.label_tr)) %}
   {% endif %}
 {% endfor %}
 {% set mfr_in_prod = ns.current_sort > 0 %}
@@ -364,7 +364,7 @@
           {% else %}<span style="width:6px;height:6px;border-radius:50%;background:var(--text-muted);display:block;"></span>{% endif %}
         </div>
         <span style="font-size:13px;font-weight:{% if active %}600{% else %}400{% endif %};color:{% if active %}var(--primary){% elif passed %}var(--success){% else %}var(--text-muted){% endif %};">
-          {{ s.label_zh if user.lang == 'zh' else (s.label_en if user.lang == 'en' else s.label_tr) }}
+          {{ s.label_zh if user.lang == 'zh' else (s.label_ro if user.lang == 'ro' else (s.label_en if user.lang == 'en' else s.label_tr)) }}
         </span>
         {% if active and offer.mfr_status_date %}
         <span style="margin-left:auto;font-size:11px;color:var(--text-muted);">{{ offer.mfr_status_date }}</span>
@@ -492,7 +492,7 @@
             {% for s in production_steps %}
             {% if s.sort_order > ns.current_sort %}
             <option value="{{ s.code }}">
-              {{ s.label_zh if user.lang == 'zh' else (s.label_en if user.lang == 'en' else s.label_tr) }}
+              {{ s.label_zh if user.lang == 'zh' else (s.label_ro if user.lang == 'ro' else (s.label_en if user.lang == 'en' else s.label_tr)) }}
             </option>
             {% endif %}
             {% endfor %}
@@ -541,7 +541,7 @@
         <div style="padding:10px 14px;background:#fef2f2;border-radius:8px;border-left:3px solid var(--danger);">
           <div style="font-size:11px;color:var(--text-muted);margin-bottom:2px;">Geri Dönülecek Aşama</div>
           <div style="font-weight:700;font-size:15px;color:var(--danger);">
-            {{ ns2.prev_step.label_zh if user.lang == 'zh' else (ns2.prev_step.label_en if user.lang == 'en' else ns2.prev_step.label_tr) }}
+            {{ ns2.prev_step.label_zh if user.lang == 'zh' else (ns2.prev_step.label_ro if user.lang == 'ro' else (ns2.prev_step.label_en if user.lang == 'en' else ns2.prev_step.label_tr)) }}
           </div>
         </div>
         {% endif %}

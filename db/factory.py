@@ -209,12 +209,15 @@ def init():
             _acol(cur, "company_profile", col, typ)
 
         # Translation columns
-        for col in ["name_en", "name_zh"]:
+        for col in ["name_en", "name_zh", "name_ro"]:
             _acol(cur, "categories", col, "TEXT DEFAULT ''")
         _acol(cur, "categories", "is_line_capable", "INTEGER DEFAULT 0")
-        for col in ["name_en", "description_en", "name_zh", "description_zh"]:
+        for col in ["name_en", "description_en", "name_zh", "description_zh",
+                    "name_ro", "description_ro"]:
             _acol(cur, "options", col, "TEXT DEFAULT ''")
-        for col in ["name_en", "description_en", "name_zh", "description_zh", "specs_en", "specs_zh"]:
+        for col in ["name_en", "description_en", "name_zh", "description_zh",
+                    "specs_en", "specs_zh",
+                    "name_ro", "description_ro", "specs_ro"]:
             _acol(cur, "models", col, "TEXT DEFAULT ''")
 
         # Delivery / payment terms on offers
@@ -312,18 +315,23 @@ def init():
             label_tr TEXT DEFAULT '',
             label_en TEXT DEFAULT '',
             label_zh TEXT DEFAULT '',
+            label_ro TEXT DEFAULT '',
             sort_order INTEGER DEFAULT 0,
             is_active INTEGER DEFAULT 1
         )""")
+        # Mevcut kurulumlar için: tablo zaten varsa kolonu sonradan ekle.
+        # Tohumlama bu kolonu kullandığı için CREATE'ten hemen sonra gelmeli.
+        _acol(cur, "production_steps", "label_ro", "TEXT DEFAULT ''")
         # Pre-populate only if empty
         existing = cur.execute("SELECT COUNT(*) FROM production_steps").fetchone()[0]
         if existing == 0:
             cur.executemany(
-                "INSERT OR IGNORE INTO production_steps(code,label_tr,label_en,label_zh,sort_order) VALUES(?,?,?,?,?)",
+                "INSERT OR IGNORE INTO production_steps(code,label_tr,label_en,label_zh,label_ro,sort_order)"
+                " VALUES(?,?,?,?,?,?)",
                 [
-                    ('in_production', 'Üretimde', 'In Production', '生产中', 1),
-                    ('completed', 'Tamamlandı', 'Completed', '已完成', 2),
-                    ('delivered', 'Teslim Edildi', 'Delivered', '已交付', 3),
+                    ('in_production', 'Üretimde', 'In Production', '生产中', 'În producție', 1),
+                    ('completed', 'Tamamlandı', 'Completed', '已完成', 'Finalizat', 2),
+                    ('delivered', 'Teslim Edildi', 'Delivered', '已交付', 'Livrat', 3),
                 ]
             )
         # Add mfr_status_date to offers
@@ -622,18 +630,18 @@ def save_company(**kw):
 
 def get_cats():
     with _c() as c:
-        rows = c.execute("SELECT id,name,description,name_en,name_zh,is_line_capable FROM categories ORDER BY name").fetchall()
-    return [dict(zip(["id","name","description","name_en","name_zh","is_line_capable"], r)) for r in rows]
+        rows = c.execute("SELECT id,name,description,name_en,name_zh,name_ro,is_line_capable FROM categories ORDER BY name").fetchall()
+    return [dict(zip(["id","name","description","name_en","name_zh","name_ro","is_line_capable"], r)) for r in rows]
 
 
-def add_cat(name, description="", name_en="", name_zh="", is_line_capable=0):
+def add_cat(name, description="", name_en="", name_zh="", is_line_capable=0, name_ro=""):
     with _c() as c:
-        c.execute("INSERT OR IGNORE INTO categories(name,description,name_en,name_zh,is_line_capable) VALUES(?,?,?,?,?)", (name, description, name_en, name_zh, is_line_capable))
+        c.execute("INSERT OR IGNORE INTO categories(name,description,name_en,name_zh,name_ro,is_line_capable) VALUES(?,?,?,?,?,?)", (name, description, name_en, name_zh, name_ro, is_line_capable))
 
 
-def upd_cat(cid, name, description="", name_en="", name_zh="", is_line_capable=0):
+def upd_cat(cid, name, description="", name_en="", name_zh="", is_line_capable=0, name_ro=""):
     with _c() as c:
-        c.execute("UPDATE categories SET name=?,description=?,name_en=?,name_zh=?,is_line_capable=? WHERE id=?", (name, description, name_en, name_zh, is_line_capable, cid))
+        c.execute("UPDATE categories SET name=?,description=?,name_en=?,name_zh=?,name_ro=?,is_line_capable=? WHERE id=?", (name, description, name_en, name_zh, name_ro, is_line_capable, cid))
 
 
 def del_cat(cid):
@@ -647,7 +655,8 @@ _MCOLS = ("id,name,category_id,description,base_price,currency,specs,"
           "purchase_price,purchase_currency,shipping_cost,customs_pct,extra_tax_pct,"
           "port_cost,document_cost,installation_cost,other_cost,total_cost,"
           "image_path,compatible_options,"
-          "name_en,description_en,name_zh,description_zh,specs_en,specs_zh,created_at,"
+          "name_en,description_en,name_zh,description_zh,specs_en,specs_zh,"
+          "name_ro,description_ro,specs_ro,created_at,"
           "is_line,line_configs,manufacturer_id,catalog_sort")
 
 _MKEYS = ["id", "name", "category_id", "description", "base_price", "currency", "specs",
@@ -655,6 +664,7 @@ _MKEYS = ["id", "name", "category_id", "description", "base_price", "currency", 
           "port_cost", "document_cost", "installation_cost", "other_cost", "total_cost",
           "image_path", "compatible_options",
           "name_en", "description_en", "name_zh", "description_zh", "specs_en", "specs_zh",
+          "name_ro", "description_ro", "specs_ro",
           "created_at", "is_line", "line_configs", "manufacturer_id", "catalog_sort"]
 
 
@@ -686,6 +696,7 @@ def add_model(**kw):
                "extra_tax_pct", "port_cost", "document_cost", "installation_cost",
                "other_cost", "total_cost", "image_path", "compatible_options",
                "name_en", "description_en", "name_zh", "description_zh", "specs_en", "specs_zh",
+          "name_ro", "description_ro", "specs_ro",
                "is_line", "line_configs", "manufacturer_id", "catalog_sort"]
     f = {k: v for k, v in kw.items() if k in allowed}
     cols = ",".join(f.keys())
@@ -701,6 +712,7 @@ def upd_model(mid, **kw):
                "extra_tax_pct", "port_cost", "document_cost", "installation_cost",
                "other_cost", "total_cost", "image_path", "compatible_options",
                "name_en", "description_en", "name_zh", "description_zh", "specs_en", "specs_zh",
+          "name_ro", "description_ro", "specs_ro",
                "is_line", "line_configs", "manufacturer_id", "catalog_sort"]
     f = {k: v for k, v in kw.items() if k in allowed}
     if not f:
@@ -777,12 +789,12 @@ def del_model_line_image(image_id):
 
 # ── Options ───────────────────────────────────────────────────────────────────
 
-_OCOLS = "id,name,description,price,currency,scope,category_id,qty_type,conflict_group,image_path,image_priority,variation_image_path,video_url,name_en,description_en,name_zh,description_zh,created_at,category_ids,created_by,manufacturer_id,requires_option_ids,purchase_price,purchase_currency"
+_OCOLS = "id,name,description,price,currency,scope,category_id,qty_type,conflict_group,image_path,image_priority,variation_image_path,video_url,name_en,description_en,name_zh,description_zh,created_at,category_ids,created_by,manufacturer_id,requires_option_ids,purchase_price,purchase_currency,name_ro,description_ro"
 _OKEYS = ["id", "name", "description", "price", "currency", "scope",
           "category_id", "qty_type", "conflict_group", "image_path", "image_priority",
           "variation_image_path", "video_url", "name_en", "description_en", "name_zh", "description_zh",
           "created_at", "category_ids", "created_by", "manufacturer_id", "requires_option_ids",
-          "purchase_price", "purchase_currency"]
+          "purchase_price", "purchase_currency", "name_ro", "description_ro"]
 
 
 def _ro(r):
@@ -821,7 +833,7 @@ def add_option(**kw):
                "category_ids", "qty_type", "conflict_group", "image_path", "image_priority",
                "variation_image_path", "video_url", "name_en", "description_en", "name_zh", "description_zh",
                "created_by", "manufacturer_id", "requires_option_ids",
-               "purchase_price", "purchase_currency"]
+               "purchase_price", "purchase_currency", "name_ro", "description_ro"]
     f = {k: v for k, v in kw.items() if k in allowed}
     cols = ",".join(f.keys())
     ph = ",".join("?" * len(f))
@@ -835,7 +847,7 @@ def upd_option(oid, **kw):
                "category_ids", "qty_type", "conflict_group", "image_path", "image_priority",
                "variation_image_path", "video_url", "name_en", "description_en", "name_zh", "description_zh",
                "created_by", "manufacturer_id", "requires_option_ids",
-               "purchase_price", "purchase_currency"]
+               "purchase_price", "purchase_currency", "name_ro", "description_ro"]
     f = {k: v for k, v in kw.items() if k in allowed}
     if not f:
         return
@@ -1263,29 +1275,29 @@ def update_mfr_status(oid, mfr_status, mfr_status_date=""):
 
 
 def get_production_steps(active_only=True):
-    q = "SELECT id,code,label_tr,label_en,label_zh,sort_order,is_active FROM production_steps"
+    q = "SELECT id,code,label_tr,label_en,label_zh,label_ro,sort_order,is_active FROM production_steps"
     if active_only:
         q += " WHERE is_active=1"
     q += " ORDER BY sort_order,id"
     try:
         with _c() as c:
             rows = c.execute(q).fetchall()
-        keys = ["id","code","label_tr","label_en","label_zh","sort_order","is_active"]
+        keys = ["id","code","label_tr","label_en","label_zh","label_ro","sort_order","is_active"]
         return [dict(zip(keys,r)) for r in rows]
     except Exception:
         return []
 
-def save_production_step(id, code, label_tr, label_en, label_zh, sort_order, is_active=1):
+def save_production_step(id, code, label_tr, label_en, label_zh, sort_order, is_active=1, label_ro=""):
     with _c() as c:
         if id:
             c.execute(
-                "UPDATE production_steps SET code=?,label_tr=?,label_en=?,label_zh=?,sort_order=?,is_active=? WHERE id=?",
-                (code, label_tr, label_en, label_zh, sort_order, is_active, id)
+                "UPDATE production_steps SET code=?,label_tr=?,label_en=?,label_zh=?,label_ro=?,sort_order=?,is_active=? WHERE id=?",
+                (code, label_tr, label_en, label_zh, label_ro, sort_order, is_active, id)
             )
         else:
             c.execute(
-                "INSERT INTO production_steps(code,label_tr,label_en,label_zh,sort_order,is_active) VALUES(?,?,?,?,?,?)",
-                (code, label_tr, label_en, label_zh, sort_order, is_active)
+                "INSERT INTO production_steps(code,label_tr,label_en,label_zh,label_ro,sort_order,is_active) VALUES(?,?,?,?,?,?,?)",
+                (code, label_tr, label_en, label_zh, label_ro, sort_order, is_active)
             )
 
 def del_production_step(id):

@@ -19,6 +19,7 @@
           <th>Türkçe</th>
           <th>English</th>
           <th>中文</th>
+          <th>Română</th>
           <th style="width:60px;">Sıra</th>
           <th style="width:70px;">Aktif</th>
           <th style="width:80px;"></th>
@@ -32,10 +33,11 @@
           <td>{{ s.label_tr }}</td>
           <td>{{ s.label_en }}</td>
           <td>{{ s.label_zh }}</td>
+          <td>{{ s.label_ro }}</td>
           <td>{{ s.sort_order }}</td>
           <td>{% if s.is_active %}<span class="badge badge-green">Aktif</span>{% else %}<span class="badge badge-gray">Pasif</span>{% endif %}</td>
           <td>
-            <button class="btn btn-outline btn-sm" onclick="editStep({{ s.id }}, '{{ s.code|e }}', '{{ s.label_tr|e }}', '{{ s.label_en|e }}', '{{ s.label_zh|e }}', {{ s.sort_order }}, {{ s.is_active }})">Düzenle</button>
+            <button class="btn btn-outline btn-sm" onclick="editStep({{ s.id }}, '{{ s.code|e }}', '{{ s.label_tr|e }}', '{{ s.label_en|e }}', '{{ s.label_zh|e }}', {{ s.sort_order }}, {{ s.is_active }}, '{{ s.label_ro|e }}')">Düzenle</button>
           </td>
         </tr>
         {% else %}
@@ -68,6 +70,10 @@
         <input type="text" name="label_zh" id="stepLabelZh" class="form-control" placeholder="例如：质量检查" />
       </div>
       <div class="form-group">
+        <label class="form-label">🇷🇴 Etiket (RO)</label>
+        <input type="text" name="label_ro" id="stepLabelRo" class="form-control" placeholder="ex: Control calitate" />
+      </div>
+      <div class="form-group">
         <label class="form-label">Sıra</label>
         <input type="number" name="sort_order" id="stepSort" class="form-control" value="10" min="0" />
       </div>
@@ -95,12 +101,13 @@
 </div>
 
 <script>
-function editStep(id, code, tr, en, zh, sort, active) {
+function editStep(id, code, tr, en, zh, sort, active, ro) {
   document.getElementById('stepId').value = id;
   document.getElementById('stepCode').value = code;
   document.getElementById('stepLabelTr').value = tr;
   document.getElementById('stepLabelEn').value = en;
   document.getElementById('stepLabelZh').value = zh;
+  document.getElementById('stepLabelRo').value = ro || '';
   document.getElementById('stepSort').value = sort;
   document.getElementById('stepActive').value = active;
   document.getElementById('formTitle').textContent = 'Aşama Düzenle';

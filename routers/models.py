@@ -216,6 +216,9 @@ async def save_model(request: Request,
                      description_zh: str = Form(""),
                      specs_en: str = Form(""),
                      specs_zh: str = Form(""),
+                     name_ro: str = Form(""),
+                     description_ro: str = Form(""),
+                     specs_ro: str = Form(""),
                      is_line: int = Form(0),
                      line_configs: str = Form("2,3,4"),
                      manufacturer_id: int = Form(0),
@@ -300,6 +303,9 @@ async def save_model(request: Request,
         description_zh=description_zh,
         specs_en=specs_en,
         specs_zh=specs_zh,
+        name_ro=name_ro,
+        description_ro=description_ro,
+        specs_ro=specs_ro,
         is_line=is_line,
         line_configs=line_configs.strip(),
         manufacturer_id=manufacturer_id or None,
@@ -435,6 +441,10 @@ async def general_catalog_pdf(request: Request, lang: str = "", category_id: int
                "contact_us": "联系我们", "phone": "电话",
                "email": "邮箱", "web": "网站", "address": "地址",
                "specs": "技术规格"},
+        "ro": {"product_catalog": "Catalog de produse", "products": "Produse",
+               "contact_us": "Contact", "phone": "Telefon",
+               "email": "E-mail", "web": "Website", "address": "Adresă",
+               "specs": "Specificații tehnice"},
     }
     lbl = _L.get(lang, _L["tr"])
 
@@ -594,6 +604,21 @@ async def catalog_pdf(request: Request, model_id: int, lang: str = ""):
             "contact_us": "联系我们",
             "address": "地址",
             "option_benefits": "所选选项的优势",
+        },
+        "ro": {
+            "overview": "Prezentare produs",
+            "highlights": "Caracteristici principale",
+            "specs": "Specificații tehnice",
+            "spec_feature": "Caracteristică",
+            "spec_detail": "Detaliu",
+            "options": "Opțiuni și accesorii",
+            "phone": "Telefon",
+            "email": "E-mail",
+            "web": "Website",
+            "product_catalog": "Catalog de produse",
+            "contact_us": "Contact",
+            "address": "Adresă",
+            "option_benefits": "Beneficiile opțiunilor selectate",
         },
     }
     lbl = _L.get(lang, _L["tr"])
@@ -755,9 +780,11 @@ async def excel_template_download(request: Request):
         ("Makine Adı (TR) *", "2563EB", 28),
         ("Makine Adı (EN)",   "2563EB", 28),
         ("Makine Adı (ZH)",   "2563EB", 28),
+        ("Makine Adı (RO)",   "2563EB", 28),
         ("Açıklama (TR)",     "2563EB", 35),
         ("Açıklama (EN)",     "2563EB", 35),
         ("Açıklama (ZH)",     "2563EB", 35),
+        ("Açıklama (RO)",     "2563EB", 35),
         ("Satış Fiyatı",      "2563EB", 14),
         ("Para Birimi\n(USD/EUR/TRY)", "2563EB", 16),
         ("Kategori Adı",      "2563EB", 22),
@@ -768,10 +795,12 @@ async def excel_template_download(request: Request):
     # Not satırı
     note_cell = ws1.cell(row=2, column=1, value="⚠ Resimler Excel'e eklenemez — formdaki resim alanından yüklenir.")
     note_cell.font = Font(italic=True, color="B45309")
-    ws1.merge_cells(start_row=2, start_column=1, end_row=2, end_column=9)
+    ws1.merge_cells(start_row=2, start_column=1, end_row=2, end_column=len(info))
 
     # Örnek veri satırı
-    example = ["Örnek Makine A", "Example Machine A", "", "Türkçe açıklama...", "English description...", "", 15000.00, "USD", "Kategori Adı"]
+    example = ["Örnek Makine A", "Example Machine A", "", "Exemplu Mașină A",
+               "Türkçe açıklama...", "English description...", "", "Descriere în română...",
+               15000.00, "USD", "Kategori Adı"]
     for col, v in enumerate(example, 1):
         ws1.cell(row=3, column=col, value=v)
 
@@ -784,16 +813,17 @@ async def excel_template_download(request: Request):
         ("Açıklama (TR)",   "059669", 45),
         ("Açıklama (EN)",   "059669", 45),
         ("Açıklama (ZH)",   "059669", 45),
+        ("Açıklama (RO)",   "059669", 45),
     ]
     for col, (title, color, width) in enumerate(spec_info, 1):
         _hdr(ws2, col, title, color, width)
 
     examples2 = [
-        ("Motor Gücü",      "3.5 kW / 4.8 HP",    "Motor Power: 3.5 kW / 4.8 HP", ""),
-        ("Kesim Genişliği", "1600 mm",             "Cutting Width: 1600 mm",        ""),
-        ("Tabla Boyutu",    "1600 x 1250 mm",      "Table Size: 1600 x 1250 mm",    ""),
-        ("Max. Kesim Hızı", "60 m/min",            "Max. Cutting Speed: 60 m/min",  ""),
-        ("Ağırlık",         "850 kg",              "Weight: 850 kg",                ""),
+        ("Motor Gücü",      "3.5 kW / 4.8 HP",    "Motor Power: 3.5 kW / 4.8 HP", "", "Putere motor: 3,5 kW / 4,8 CP"),
+        ("Kesim Genişliği", "1600 mm",             "Cutting Width: 1600 mm",        "", "Lățime de tăiere: 1600 mm"),
+        ("Tabla Boyutu",    "1600 x 1250 mm",      "Table Size: 1600 x 1250 mm",    "", "Dimensiune masă: 1600 x 1250 mm"),
+        ("Max. Kesim Hızı", "60 m/min",            "Max. Cutting Speed: 60 m/min",  "", "Viteză max. de tăiere: 60 m/min"),
+        ("Ağırlık",         "850 kg",              "Weight: 850 kg",                "", "Greutate: 850 kg"),
     ]
     for row_idx, row_data in enumerate(examples2, 2):
         for col, v in enumerate(row_data, 1):
@@ -829,7 +859,8 @@ async def excel_import(request: Request, excel_file: UploadFile = File(...)):
     ws1 = wb[wb.sheetnames[0]]
     # Row 2 = note/merge, row 3 = actual data
     data_row_idx = 3 if ws1.max_row >= 3 else 2
-    keys1 = ["name", "name_en", "name_zh", "description", "description_en", "description_zh",
+    keys1 = ["name", "name_en", "name_zh", "name_ro",
+             "description", "description_en", "description_zh", "description_ro",
              "base_price", "currency", "category_name"]
     row_vals = [cell.value for cell in ws1[data_row_idx]]
     for k, v in zip(keys1, row_vals):
@@ -845,11 +876,11 @@ async def excel_import(request: Request, excel_file: UploadFile = File(...)):
             if s:
                 result[k] = s
 
-    # ── Sheet 2: Teknik özellikler (Başlık | TR | EN | ZH) ────────────────────
+    # ── Sheet 2: Teknik özellikler (Başlık | TR | EN | ZH | RO) ───────────────
     def _sv(v):
         return str(v).strip() if v is not None else ""
 
-    specs, specs_en, specs_zh = [], [], []
+    specs, specs_en, specs_zh, specs_ro = [], [], [], []
     if len(wb.sheetnames) > 1:
         ws2 = wb[wb.sheetnames[1]]
         for row in ws2.iter_rows(min_row=2, values_only=True):
@@ -861,12 +892,15 @@ async def excel_import(request: Request, excel_file: UploadFile = File(...)):
             desc    = _sv(row[1]) if len(row) > 1 else ""
             desc_en = _sv(row[2]) if len(row) > 2 else ""
             desc_zh = _sv(row[3]) if len(row) > 3 else ""
+            desc_ro = _sv(row[4]) if len(row) > 4 else ""
             specs.append(   {"title": title, "desc": desc,    "img": ""})
             specs_en.append({"title": title, "desc": desc_en, "img": ""})
             specs_zh.append({"title": title, "desc": desc_zh, "img": ""})
+            specs_ro.append({"title": title, "desc": desc_ro, "img": ""})
 
     result["specs"]    = specs
     result["specs_en"] = specs_en
     result["specs_zh"] = specs_zh
+    result["specs_ro"] = specs_ro
 
     return JSONResponse(result)

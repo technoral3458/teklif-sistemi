@@ -4,7 +4,8 @@ import json
 import anthropic
 from config import ANTHROPIC_API_KEY
 
-_LANG_NAMES = {"tr": "Turkish", "en": "English", "zh": "Chinese (Simplified)"}
+_LANG_NAMES = {"tr": "Turkish", "en": "English", "zh": "Chinese (Simplified)",
+               "ro": "Romanian"}
 
 _SYSTEM = (
     "You are a senior industrial machinery catalog copywriter for a premium B2B brand. "
@@ -190,7 +191,8 @@ def _fallback(model: dict, lang: str, specs: list, options: list) -> dict:
     name = model.get(f"name_{lang}") or model.get("name") or ""
     desc = model.get(f"description_{lang}") or model.get("description") or ""
     highlights = [s["title"] for s in specs[:5] if s.get("title")]
-    suffix = {"tr": "ile tanışın.", "en": "— built for excellence.", "zh": "，品质卓越。"}.get(lang, ".")
+    suffix = {"tr": "ile tanışın.", "en": "— built for excellence.", "zh": "，品质卓越。",
+              "ro": "— construit pentru performanță."}.get(lang, ".")
     opt_texts = {}
     for o in options:
         oname = o.get(f"name_{lang}") or o.get("name") or ""
@@ -203,10 +205,12 @@ def _fallback(model: dict, lang: str, specs: list, options: list) -> dict:
         "highlights": highlights,
         "specs_intro": {"tr": "Teknik özellikler aşağıda listelenmiştir.",
                         "en": "Technical specifications are listed below.",
-                        "zh": "技术规格如下所列。"}.get(lang, ""),
+                        "zh": "技术规格如下所列。",
+                        "ro": "Specificațiile tehnice sunt prezentate mai jos."}.get(lang, ""),
         "cta": {"tr": "Detaylı bilgi ve teklif için bizimle iletişime geçin.",
                 "en": "Contact us for detailed information and a quote.",
-                "zh": "请联系我们获取详细信息和报价。"}.get(lang, ""),
+                "zh": "请联系我们获取详细信息和报价。",
+                "ro": "Contactați-ne pentru informații detaliate și o ofertă."}.get(lang, ""),
         "option_benefits": [],
         "option_texts": opt_texts,
     }

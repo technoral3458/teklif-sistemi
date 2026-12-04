@@ -25,12 +25,15 @@ async def save_category(request: Request,
                         description: str = Form(""),
                         name_en: str = Form(""),
                         name_zh: str = Form(""),
+                        name_ro: str = Form(""),
                         is_line_capable: int = Form(0)):
     auth.require_user(request)
     if id:
-        fdb.upd_cat(id, name, description, name_en=name_en, name_zh=name_zh, is_line_capable=is_line_capable)
+        fdb.upd_cat(id, name, description, name_en=name_en, name_zh=name_zh,
+                    is_line_capable=is_line_capable, name_ro=name_ro)
     else:
-        fdb.add_cat(name, description, name_en=name_en, name_zh=name_zh, is_line_capable=is_line_capable)
+        fdb.add_cat(name, description, name_en=name_en, name_zh=name_zh,
+                    is_line_capable=is_line_capable, name_ro=name_ro)
     return RedirectResponse("/categories", 303)
 
 

@@ -7,13 +7,14 @@ from config import ANTHROPIC_API_KEY
 
 router = APIRouter(prefix="/api")
 
-LANG_NAMES = {"tr": "Turkish", "en": "English", "zh": "Simplified Chinese"}
+LANG_NAMES = {"tr": "Turkish", "en": "English", "zh": "Simplified Chinese",
+              "ro": "Romanian"}
 
 
 class TranslateRequest(BaseModel):
     texts: dict          # {"name": "...", "description": "...", "specs": "..."}
-    source_lang: str     # "tr" | "en" | "zh"
-    target_langs: list   # ["tr", "en", "zh"] minus source
+    source_lang: str     # "tr" | "en" | "zh" | "ro"
+    target_langs: list   # ["tr", "en", "zh", "ro"] minus source
 
 
 @router.post("/translate")

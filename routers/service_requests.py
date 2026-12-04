@@ -27,7 +27,7 @@ IMAGE_EXTS = {"png", "jpg", "jpeg", "webp", "bmp", "gif"}
 
 
 
-LANGS = ("tr", "en", "zh")
+LANGS = ("tr", "en", "zh", "ro")
 
 
 def _sr_i18n():

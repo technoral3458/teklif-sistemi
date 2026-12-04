@@ -93,7 +93,7 @@
       {% if user and user.role == 'admin' %}
       <a href="/raporlar" class="nav-link {% if active_page == 'reports' %}active{% endif %}">
         <span class="nav-icon" style="background:linear-gradient(135deg,#7c3aed,#a78bfa);border-radius:8px;padding:5px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
-        <span class="nav-label">Raporlar</span>
+        <span class="nav-label">{{ _T(user.lang if user else 'tr').nav_reports }}</span>
       </a>
       {% endif %}
 
@@ -122,7 +122,7 @@
       {% if not _menus or 'parametric' in _menus %}
       <a href="/parametric" class="nav-link {% if active_page == 'parametric' %}active{% endif %}">
         <span class="nav-icon" style="background:linear-gradient(135deg,#a16207,#d97706);border-radius:8px;padding:5px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><line x1="3" y1="4" x2="3" y2="20"/><line x1="8" y1="4" x2="8" y2="20"/><line x1="13" y1="4" x2="13" y2="20"/><line x1="18" y1="4" x2="18" y2="20"/><path d="M21 8c-1.5 2-1.5 6 0 8"/></svg></span>
-        <span class="nav-label">Parametrik Kesim</span>
+        <span class="nav-label">{{ _T(user.lang if user else 'tr').nav_parametric }}</span>
       </a>
       {% endif %}
 
@@ -154,7 +154,7 @@
       {% set _qreq = _count_quote_requests() %}
       <a href="/admin/teklif-talepleri" class="nav-link {% if active_page == 'quote_requests' %}active{% endif %}">
         <span class="nav-icon" style="background:linear-gradient(135deg,#7c3aed,#a78bfa);border-radius:8px;padding:5px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-        <span class="nav-label">Teklif Talepleri{% if _qreq > 0 %} <span style="background:#ef4444;color:#fff;border-radius:999px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:4px;">{{ _qreq }}</span>{% endif %}</span>
+        <span class="nav-label">{{ _T(user.lang if user else 'tr').nav_quote_requests }}{% if _qreq > 0 %} <span style="background:#ef4444;color:#fff;border-radius:999px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:4px;">{{ _qreq }}</span>{% endif %}</span>
       </a>
       <a href="/price-requests" class="nav-link {% if active_page == 'price_requests' %}active{% endif %}">
         <span class="nav-icon" style="background:linear-gradient(135deg,#C9961A,#f0b429);border-radius:8px;padding:5px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
@@ -222,7 +222,7 @@
 
       <!-- Language selector -->
       <div class="lang-selector" style="display:flex;gap:2px;align-items:center;margin-right:4px;">
-        {% for code, flag in [('tr','🇹🇷'),('en','🇬🇧'),('zh','🇨🇳')] %}
+        {% for code, flag in [('tr','🇹🇷'),('en','🇬🇧'),('zh','🇨🇳'),('ro','🇷🇴')] %}
         <button type="button" class="btn-icon lang-btn" onclick="setLang('{{ code }}')" style="font-size:14px;padding:4px 7px;{% if user and user.lang == code %}opacity:1;box-shadow:0 0 0 2px var(--accent);border-radius:4px;{% else %}opacity:0.35;{% endif %}" title="{{ code.upper() }}">{{ flag }}</button>
         {% endfor %}
       </div>
@@ -290,7 +290,8 @@
     var _labels = {
       tr: { btn: 'Dosya Seç', none: 'Dosya seçilmedi' },
       en: { btn: 'Choose File', none: 'No file selected' },
-      zh: { btn: '选择文件',   none: '未选择文件' }
+      zh: { btn: '选择文件',   none: '未选择文件' },
+      ro: { btn: 'Alege fișier', none: 'Niciun fișier selectat' }
     };
     function _initFileInput(inp) {
       if (inp.dataset.cfDone) return;

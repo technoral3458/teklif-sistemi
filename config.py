@@ -41,6 +41,7 @@ LANGS = {
     "tr": "🇹🇷 Türkçe",
     "en": "🇬🇧 English",
     "zh": "🇨🇳 中文",
+    "ro": "🇷🇴 Română",
 }
 
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")

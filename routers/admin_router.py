@@ -218,10 +218,12 @@ async def save_production_step(request: Request,
                                 label_tr: str = Form(...),
                                 label_en: str = Form(""),
                                 label_zh: str = Form(""),
+                                label_ro: str = Form(""),
                                 sort_order: int = Form(0),
                                 is_active: int = Form(1)):
     auth.require_admin(request)
-    fdb.save_production_step(id, code, label_tr, label_en, label_zh, sort_order, is_active)
+    fdb.save_production_step(id, code, label_tr, label_en, label_zh, sort_order, is_active,
+                             label_ro=label_ro)
     return RedirectResponse("/admin/production-steps?msg=Kaydedildi&msg_type=success", 303)
 
 

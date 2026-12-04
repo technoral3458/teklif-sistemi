@@ -838,6 +838,13 @@ async def offer_catalog_pdf(request: Request, offer_id: int):
             "web": "网站", "product_catalog": "产品目录", "contact_us": "联系我们",
             "address": "地址", "option_benefits": "所选选项的优势",
         },
+        "ro": {
+            "overview": "Prezentare produs", "highlights": "Caracteristici principale",
+            "specs": "Specificații tehnice", "spec_feature": "Caracteristică", "spec_detail": "Detaliu",
+            "options": "Opțiuni și accesorii", "phone": "Telefon", "email": "E-mail",
+            "web": "Website", "product_catalog": "Catalog de produse", "contact_us": "Contact",
+            "address": "Adresă", "option_benefits": "Beneficiile opțiunilor selectate",
+        },
     }
     lbl = _L.get(lang, _L["tr"])
 

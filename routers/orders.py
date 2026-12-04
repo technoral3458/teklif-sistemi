@@ -207,6 +207,22 @@ async def production_pdf(request: Request, oid: int, dl: int = 0):
             "footer": "本生产工单已准备好等待制造商确认。",
             "customer": "客户",
         },
+        "ro": {
+            "title": "COMANDĂ DE PRODUCȚIE",
+            "order_no": "Nr. comandă", "date": "Data",
+            "manufacturer": "Producător", "model": "Model",
+            "qty": "Cantitate", "deadline": "Termen de livrare",
+            "machine_specs": "Specificații standard ale mașinii",
+            "std_features": "Dotări standard",
+            "selected_options": "OPȚIUNI ȘI ECHIPAMENTE SELECTATE",
+            "option_img": "Imagine", "option_desc": "Descrierea echipamentului",
+            "option_qty": "Cant.", "notes": "Observații",
+            "summary_title": "REZUMATUL COMENZII DE PRODUCȚIE",
+            "included_options": "Opțiuni / echipamente incluse",
+            "pcs": "buc",
+            "footer": "Această comandă de producție a fost pregătită pentru aprobarea producătorului.",
+            "customer": "Client",
+        },
     }
     lbl = _L.get(lang, _L["tr"])
 
