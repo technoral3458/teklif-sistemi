@@ -25,11 +25,43 @@
   </a>
 </div>
 
+{% set can_delete = user.role == 'admin' %}
+{% set can_request = user.role == 'manufacturer' %}
+
 <div class="card">
-  <div class="table-wrap">
+  {% if can_delete or can_request %}
+  <form method="post" action="/models/bulk" id="bulkForm-models">
+    <input type="hidden" name="action" id="bulkAction-models" value="" />
+  </form>
+
+  <div class="bulk-bar" id="bulkBar-models">
+    <button type="button" class="btn btn-outline btn-sm"
+            onclick="bulkAll('models', true)">☑ Tümünü Seç</button>
+    <span class="bulk-count"><strong id="bulkNum-models">0</strong> model seçildi</span>
+    <div class="bulk-btns">
+      {% if can_delete %}
+      <button type="button" class="btn btn-danger btn-sm"
+              onclick="bulkDo('models','delete','model')">🗑 Seçilenleri Sil</button>
+      {% else %}
+      <button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);"
+              onclick="bulkDo('models','request_delete','model')">🗑 Silme Talebi Gönder</button>
+      {% endif %}
+      <button type="button" class="btn btn-ghost btn-sm"
+              onclick="bulkAll('models',false)">Seçimi Temizle</button>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="table-wrap rc-table">
     <table id="mainTable">
       <thead>
         <tr>
+          {% if can_delete or can_request %}
+          <th style="width:34px;text-align:center;">
+            <input type="checkbox" class="bulk-master" id="bulkMaster-models"
+                   onchange="bulkAll('models', this.checked)" title="Tümünü seç" />
+          </th>
+          {% endif %}
           <th>{{ T.model_image }}</th>
           <th>{{ T.model_name }}</th>
           <th>{{ T.model_category }}</th>
@@ -43,6 +75,13 @@
       <tbody>
         {% for m in models %}
         <tr>
+          {% if can_delete or can_request %}
+          <td style="text-align:center;">
+            <input type="checkbox" name="ids" value="{{ m.id }}" class="bulk-chk"
+                   form="bulkForm-models" data-pane="models"
+                   onchange="bulkSync('models')" aria-label="Seç" />
+          </td>
+          {% endif %}
           <td>
             {% if m.image_path %}
             <img src="/static/{{ m.image_path }}" alt="{{ mname(m) }}" style="width:48px;height:48px;object-fit:cover;border-radius:6px;" />
@@ -52,7 +91,14 @@
             </div>
             {% endif %}
           </td>
-          <td><strong>{{ mname(m) }}</strong></td>
+          <td>
+            <strong>{{ mname(m) }}</strong>
+            {% if m.offer_count %}
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">
+              {{ m.offer_count }} teklifte kullanılmış
+            </div>
+            {% endif %}
+          </td>
           <td>{{ m.category_name or '-' }}</td>
           {% if user.role != 'manufacturer' %}
           <td>{{ "%.2f"|format(m.base_price|default(0)|float) }}</td>
@@ -85,10 +131,70 @@
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="{{ 6 if user.role != 'manufacturer' else 4 }}" style="text-align:center;color:var(--text-muted);padding:32px">{{ T.model_no_records }}</td></tr>
+        {% set _cols = (6 if user.role != 'manufacturer' else 4) + (1 if (can_delete or can_request) else 0) %}
+        <tr><td colspan="{{ _cols }}" style="text-align:center;color:var(--text-muted);padding:32px">{{ T.model_no_records }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
+  </div>
+
+  {# ── Telefon / tablet görünümü: tablo dar ekrana sığmıyor ── #}
+  <div class="rc-list" style="padding:12px;">
+    {% for m in models %}
+    <div class="rc">
+      <div class="rc-top">
+        <label class="rc-pick">
+          {% if can_delete or can_request %}
+          <input type="checkbox" name="ids" value="{{ m.id }}" class="bulk-chk"
+                 form="bulkForm-models" data-pane="models"
+                 onchange="bulkSync('models')" aria-label="Seç" />
+          {% endif %}
+          <span style="display:flex;gap:10px;align-items:flex-start;min-width:0;">
+            {% if m.image_path %}
+            <img src="/static/{{ m.image_path }}" alt="{{ mname(m) }}"
+                 style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none;" />
+            {% endif %}
+            <span style="min-width:0;">
+              <span class="rc-title">{{ mname(m) }}</span>
+              <span class="rc-meta" style="display:block;">{{ m.category_name or '-' }}</span>
+            </span>
+          </span>
+        </label>
+        {% if user.role != 'manufacturer' %}
+        <span class="rc-amount" style="margin:0;flex:none;font-size:15px;">
+          {{ "%.2f"|format(m.base_price|default(0)|float) }} {{ m.currency or 'USD' }}
+        </span>
+        {% endif %}
+      </div>
+
+      {% if m.offer_count %}
+      <div class="rc-meta">{{ m.offer_count }} teklifte kullanılmış</div>
+      {% endif %}
+
+      <div class="rc-actions wrap">
+        <a href="/models/{{ m.id }}/edit" class="btn btn-outline btn-sm">✏️ {{ T.btn_edit }}</a>
+        <a href="/models/{{ m.id }}/catalog-pdf?lang={{ user.lang or 'tr' }}" target="_blank"
+           class="btn btn-ghost btn-sm">📖 Katalog</a>
+        {% if can_delete %}
+        <a href="/models/{{ m.id }}/copy" class="btn btn-ghost btn-sm">📋 Kopyala</a>
+        <form method="post" action="/models/delete" onsubmit="return confirmDelete(this)"
+              data-confirm="'{{ mname(m) }}' modelini silmek istiyor musunuz?">
+          <input type="hidden" name="id" value="{{ m.id }}" />
+          <button type="submit" class="btn btn-danger btn-sm">🗑 {{ T.btn_delete }}</button>
+        </form>
+        {% elif can_request %}
+        <form method="post" action="/models/request-delete"
+              onsubmit="return confirm('{{ mname(m) }} için silme talebi yöneticiye gönderilsin mi?')">
+          <input type="hidden" name="id" value="{{ m.id }}" />
+          <button type="submit" class="btn btn-outline btn-sm"
+                  style="color:var(--danger);">🗑 Silme Talebi</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="rc-empty">{{ T.model_no_records }}</div>
+    {% endfor %}
   </div>
 </div>
 {% endblock %}

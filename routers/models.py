@@ -4,6 +4,7 @@ import json
 import datetime
 from io import BytesIO
 from typing import Optional
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Request, Form, UploadFile, File
 from fastapi.responses import JSONResponse, RedirectResponse, Response
@@ -78,8 +79,10 @@ async def models_list(request: Request, category_id: int = 0):
         if user.get("lang") and user.get("lang") != "tr" else c["name"]
         for c in cats
     }
+    offer_counts = fdb.model_offer_counts()
     for m in models:
         m["category_name"] = cat_map.get(m.get("category_id"), "-")
+        m["offer_count"] = offer_counts.get(m["id"], 0)
     return templates.TemplateResponse(request, "models.html", {
         "user": user,
         "models": models,
@@ -87,6 +90,10 @@ async def models_list(request: Request, category_id: int = 0):
         "selected_cat": category_id,
         "currencies": CURRENCIES,
         "active_page": "models",
+        # Yönlendirmeyle gelen bildirim; şablona geçirilmediği için
+        # "silme talebi gönderildi" gibi mesajlar hiç görünmüyordu.
+        "msg": request.query_params.get("msg"),
+        "msg_type": request.query_params.get("msg_type", "info"),
     })
 
 
@@ -646,8 +653,61 @@ async def delete_model(request: Request, id: int = Form(...)):
     user = auth.require_user(request)
     if user["role"] != "admin":
         return RedirectResponse("/models?msg=Yetkisiz+işlem&msg_type=error", 303)
+    m = fdb.get_model(id)
     fdb.del_model(id)
-    return RedirectResponse("/models", 303)
+    name = (m or {}).get("name", "Model")
+    return RedirectResponse(
+        "/models?" + urlencode({"msg": f"{name} silindi.", "msg_type": "success"}), 303)
+
+
+@router.post("/bulk")
+async def bulk_models(request: Request):
+    """Seçili modelleri topluca siler.
+
+    Yetki tekil silmedekiyle aynı: yönetici doğrudan siler, üretici ancak
+    kendi modelleri için yöneticiye silme talebi gönderebilir.
+    """
+    user = auth.require_user(request)
+    form = await request.form()
+    ids = [int(i) for i in form.getlist("ids") if str(i).strip().isdigit()]
+    action = (form.get("action") or "").strip()
+
+    if not ids:
+        return RedirectResponse(
+            "/models?" + urlencode({"msg": "Hiç model seçilmedi.", "msg_type": "warning"}), 303)
+
+    if action == "delete":
+        if user["role"] != "admin":
+            return RedirectResponse(
+                "/models?" + urlencode({"msg": "Yetkisiz işlem", "msg_type": "error"}), 303)
+        n = fdb.del_models(ids)
+        msg = f"{n} model silindi."
+        if n < len(set(ids)):
+            msg += f" ({len(set(ids)) - n} model zaten yoktu.)"
+        return RedirectResponse(
+            "/models?" + urlencode({"msg": msg, "msg_type": "success" if n else "warning"}), 303)
+
+    if action == "request_delete":
+        group_ids = udb.get_manufacturer_group_ids(user)
+        allowed_ids = set(int(x) for x in (user.get("allowed_models") or "").split(",")
+                          if x.strip().isdigit())
+        sent = skipped = 0
+        for mid in set(ids):
+            m = fdb.get_model(mid)
+            # Başkasının modeli için talep açılamasın
+            if not m or (mid not in allowed_ids and m.get("manufacturer_id") not in group_ids):
+                skipped += 1
+                continue
+            fdb.add_deletion_request("model", mid, m["name"], user["id"])
+            sent += 1
+        msg = f"{sent} model için silme talebi yöneticiye gönderildi."
+        if skipped:
+            msg += f" ({skipped} model yetkiniz dışında olduğu için atlandı.)"
+        return RedirectResponse(
+            "/models?" + urlencode({"msg": msg, "msg_type": "success" if sent else "error"}), 303)
+
+    return RedirectResponse(
+        "/models?" + urlencode({"msg": "Geçersiz işlem.", "msg_type": "error"}), 303)
 
 
 @router.post("/request-delete")

@@ -713,6 +713,34 @@ def upd_model(mid, **kw):
 def del_model(mid):
     with _c() as c:
         c.execute("DELETE FROM models WHERE id=?", (mid,))
+        c.execute("DELETE FROM model_line_images WHERE model_id=?", (mid,))
+
+
+def del_models(ids) -> int:
+    """Birden çok modeli siler; silinen sayısını döndürür."""
+    want = {int(i) for i in ids if str(i).strip().isdigit()}
+    if not want:
+        return 0
+    q = ",".join("?" * len(want))
+    vals = list(want)
+    with _c() as c:
+        n = c.execute(f"SELECT COUNT(*) FROM models WHERE id IN ({q})", vals).fetchone()[0]
+        c.execute(f"DELETE FROM models WHERE id IN ({q})", vals)
+        c.execute(f"DELETE FROM model_line_images WHERE model_id IN ({q})", vals)
+    return n
+
+
+def model_offer_counts():
+    """{model_id: o modelle verilmiş teklif sayısı}.
+
+    Teklifler model adını ayrıca saklıyor (offers.model_name), yani model
+    silinse de eski teklifler okunur kalıyor. Sayı yine de gösteriliyor:
+    kullanıcı neyi sildiğini görsün."""
+    with _c() as c:
+        rows = c.execute(
+            "SELECT model_id, COUNT(*) FROM offers"
+            " WHERE model_id IS NOT NULL GROUP BY model_id").fetchall()
+    return {r[0]: r[1] for r in rows}
 
 
 def get_model_line_images(model_id):

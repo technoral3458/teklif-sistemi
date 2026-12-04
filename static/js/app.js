@@ -299,6 +299,7 @@ function initTableSearch(inputId, tableId) {
         const text = card.textContent.toLowerCase();
         card.style.display = text.includes(query) ? "" : "none";
       });
+      if (typeof bulkResync === "function") bulkResync();
     }, 200)
   );
 }
@@ -320,10 +321,13 @@ function _bulkBoxes(pane) {
 }
 
 function bulkSync(pane) {
+  const num = document.getElementById('bulkNum-' + pane);
+  const bar = document.getElementById('bulkBar-' + pane);
+  if (!num || !bar) return;
   const boxes = _bulkBoxes(pane);
   const sel = boxes.filter(b => b.checked).length;
-  document.getElementById('bulkNum-' + pane).textContent = sel;
-  document.getElementById('bulkBar-' + pane).classList.toggle('on', sel > 0);
+  num.textContent = sel;
+  bar.classList.toggle('on', sel > 0);
   const master = document.getElementById('bulkMaster-' + pane);
   if (master) {
     master.checked = sel > 0 && sel === boxes.length;
@@ -340,16 +344,28 @@ function bulkAll(pane, state) {
   bulkSync(pane);
 }
 
-function bulkDo(pane, action) {
+// noun: onay metninde geçecek kelime ("hesap", "model"...). Verilmezse "hesap".
+function bulkDo(pane, action, noun) {
+  noun = noun || 'hesap';
   const n = _bulkBoxes(pane).filter(b => b.checked).length;
   if (!n) { alert('Önce kayıt seçin.'); return; }
   const q = {
-    delete: n + ' hesabı KALICI olarak silmek istediğinize emin misiniz?\n' +
+    delete: n + ' ' + noun + ' KALICI olarak silinecek. Emin misiniz?\n' +
             'Bu işlem geri alınamaz.',
-    approve: n + ' hesabı onaylamak istediğinize emin misiniz?',
-    deactivate: n + ' hesabı pasife almak istediğinize emin misiniz?'
+    approve: n + ' ' + noun + ' onaylanacak. Emin misiniz?',
+    deactivate: n + ' ' + noun + ' pasife alınacak. Emin misiniz?',
+    request_delete: n + ' ' + noun + ' için yöneticiye silme talebi gönderilecek. Onaylıyor musunuz?'
   }[action];
+  if (!q) return;
   if (!window.confirm(q)) return;
   document.getElementById('bulkAction-' + pane).value = action;
   document.getElementById('bulkForm-' + pane).submit();
+}
+
+// Arama kutusu satır gizleyince seçim sayacı gerçeği göstermeli:
+// gizli satırlar seçime dahil edilmiyor.
+function bulkResync() {
+  document.querySelectorAll('[id^="bulkBar-"]').forEach(function (bar) {
+    bulkSync(bar.id.slice('bulkBar-'.length));
+  });
 }
