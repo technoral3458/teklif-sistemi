@@ -25,6 +25,23 @@ ADMIN_EMAIL   = os.getenv("ADMIN_EMAIL",   "admin@example.com")
 ADMIN_PASS    = os.getenv("ADMIN_PASS",    "Admin123!")
 ADMIN_COMPANY = os.getenv("ADMIN_COMPANY", "Yönetim")
 
+# ── Kurulum başına ayarlar ────────────────────────────────────────────────
+# Sistem aynı koddan birden çok bağımsız kurulum olarak çalıştırılabilir:
+# her kurulumun kendi klasörü, kendi veritabanı ve kendi portu olur
+# (bkz. deploy/setup-instance.sh). Buradaki iki değer kurulumu ayarlar.
+
+# Yeni kullanıcıların ve giriş/servis sayfalarının başlangıç dili.
+DEFAULT_LANG = os.getenv("DEFAULT_LANG", "tr")
+
+# Tanıtım kurulumu mu? Açıksa her ekranda "DEMO" şeridi görünür ve
+# verilerin örnek olduğu belirtilir.
+DEMO_MODE = os.getenv("DEMO_MODE", "0").strip().lower() in ("1", "true", "yes", "on")
+
+# Tanıtım hesabı. Yalnızca DEMO_MODE açıkken giriş ekranında gösterilir;
+# gerçek kurulumda bu değerler boş bırakılır ve hiçbir yerde görünmez.
+DEMO_EMAIL = os.getenv("DEMO_EMAIL", "") if DEMO_MODE else ""
+DEMO_PASS  = os.getenv("DEMO_PASS", "") if DEMO_MODE else ""
+
 SMTP_HOST = os.getenv("SMTP_HOST", "")
 SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
 SMTP_USER = os.getenv("SMTP_USER", "")

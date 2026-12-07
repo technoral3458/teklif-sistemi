@@ -17,7 +17,7 @@
   <a href="/models/general-catalog-pdf?lang={{ user.lang or 'tr' }}" target="_blank"
      class="btn btn-outline" style="border-color:#C9961A;color:#C9961A;display:flex;align-items:center;gap:6px;">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>
-    Genel Katalog
+    {{ T.general_catalog }}
   </a>
   <a href="/models/new" class="btn btn-primary">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -36,18 +36,18 @@
 
   <div class="bulk-bar" id="bulkBar-models">
     <button type="button" class="btn btn-outline btn-sm"
-            onclick="bulkAll('models', true)">☑ Tümünü Seç</button>
-    <span class="bulk-count"><strong id="bulkNum-models">0</strong> model seçildi</span>
+            onclick="bulkAll('models', true)">☑ {{ T.bulk_select_all }}</button>
+    <span class="bulk-count"><strong id="bulkNum-models">0</strong> {{ T.bulk_selected_models }}</span>
     <div class="bulk-btns">
       {% if can_delete %}
       <button type="button" class="btn btn-danger btn-sm"
-              onclick="bulkDo('models','delete','model')">🗑 Seçilenleri Sil</button>
+              onclick="bulkDo('models','delete','model')">🗑 {{ T.bulk_delete }}</button>
       {% else %}
       <button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);"
               onclick="bulkDo('models','request_delete','model')">🗑 Silme Talebi Gönder</button>
       {% endif %}
       <button type="button" class="btn btn-ghost btn-sm"
-              onclick="bulkAll('models',false)">Seçimi Temizle</button>
+              onclick="bulkAll('models',false)">{{ T.bulk_clear }}</button>
     </div>
   </div>
   {% endif %}
@@ -95,7 +95,7 @@
             <strong>{{ mname(m) }}</strong>
             {% if m.offer_count %}
             <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">
-              {{ m.offer_count }} teklifte kullanılmış
+              {{ m.offer_count }} {{ T.used_in_offers }}
             </div>
             {% endif %}
           </td>
@@ -168,7 +168,7 @@
       </div>
 
       {% if m.offer_count %}
-      <div class="rc-meta">{{ m.offer_count }} teklifte kullanılmış</div>
+      <div class="rc-meta">{{ m.offer_count }} {{ T.used_in_offers }}</div>
       {% endif %}
 
       <div class="rc-actions wrap">

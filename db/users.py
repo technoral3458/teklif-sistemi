@@ -1,5 +1,5 @@
 import sqlite3, bcrypt, random
-from config import USERS_DB, ADMIN_EMAIL, ADMIN_PASS, ADMIN_COMPANY
+from config import USERS_DB, ADMIN_EMAIL, ADMIN_PASS, ADMIN_COMPANY, DEFAULT_LANG
 
 
 def _c():
@@ -74,8 +74,9 @@ def init():
             # iki worker da yönetici yok görüp aynı e-postayı eklemeye kalkar,
             # ikincisi UNIQUE hatası alır ve uygulama hiç açılmazdı.
             c.execute(
-                "INSERT OR IGNORE INTO users(email,password,company_name,role,user_type,is_approved,is_active,can_view_costs) VALUES(?,?,?,'admin','admin',1,1,1)",
-                (ADMIN_EMAIL, h, ADMIN_COMPANY),
+                "INSERT OR IGNORE INTO users(email,password,company_name,role,user_type,is_approved,is_active,can_view_costs,lang)"
+                " VALUES(?,?,?,'admin','admin',1,1,1,?)",
+                (ADMIN_EMAIL, h, ADMIN_COMPANY, DEFAULT_LANG),
             )
         else:
             # Keep existing password; only ensure account stays active
@@ -115,8 +116,9 @@ def register(email,password,company_name,user_type="dealer",phone="",reg_ip=""):
     role = "dealer" if user_type=="dealer" else "manufacturer"
     try:
         with _c() as c:
-            c.execute("INSERT INTO users(email,password,company_name,role,user_type,phone,reg_ip) VALUES(?,?,?,?,?,?,?)",
-                      (email,hash_pw(password),company_name,role,user_type,phone,reg_ip))
+            c.execute("INSERT INTO users(email,password,company_name,role,user_type,phone,reg_ip,lang)"
+                      " VALUES(?,?,?,?,?,?,?,?)",
+                      (email,hash_pw(password),company_name,role,user_type,phone,reg_ip,DEFAULT_LANG))
         return True,"ok"
     except: return False,"email_in_use"
 
@@ -206,8 +208,9 @@ def create_user_by_admin(email, password, company_name, role, phone=""):
     try:
         with _c() as c:
             c.execute(
-                "INSERT INTO users(email,password,company_name,role,user_type,phone,is_approved,is_active) VALUES(?,?,?,?,?,?,1,1)",
-                (email, hash_pw(password), company_name, role, role, phone)
+                "INSERT INTO users(email,password,company_name,role,user_type,phone,is_approved,is_active,lang)"
+                " VALUES(?,?,?,?,?,?,1,1,?)",
+                (email, hash_pw(password), company_name, role, role, phone, DEFAULT_LANG)
             )
         return True, "ok"
     except: return False, "email_in_use"

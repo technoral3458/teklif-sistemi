@@ -12,7 +12,14 @@
   </style>
   <link rel="stylesheet" href="/static/css/style.css" />
 </head>
-<body>
+<body{% if DEMO_MODE %} class="has-demo-ribbon"{% endif %}>
+{% if DEMO_MODE %}
+{% set _Td = _T(user.lang if user else DEFAULT_LANG) %}
+<div class="demo-ribbon">
+  <span class="demo-ribbon-badge">{{ _Td.demo_badge }}</span>
+  <span>{{ _Td.demo_note }}</span>
+</div>
+{% endif %}
 
   <!-- Impersonation banner -->
   {% set _imp = _get_impersonator(request) %}

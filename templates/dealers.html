@@ -20,7 +20,7 @@
     </button>
     <button class="tab-btn" data-tab="tab-approved" onclick="switchTab('tab-approved')">{{ T.dealer_approved }}</button>
     <button class="tab-btn" data-tab="tab-spam" onclick="switchTab('tab-spam')">
-      ⚠ Şüpheli
+      ⚠ {{ T.tab_suspicious }}
       {% if suspicious|length > 0 %}<span class="badge badge-red" style="margin-left:6px">{{ suspicious|length }}</span>{% endif %}
     </button>
     <button class="tab-btn active" data-tab="tab-all" onclick="switchTab('tab-all')">{{ T.dealer_all }}</button>
@@ -37,13 +37,13 @@
    kutusu gizlendiği için toplu seçim başka türlü başlatılamıyordu. #}
 <div class="bulk-bar" id="bulkBar-{{ pane }}">
   <button type="button" class="btn btn-outline btn-sm" id="bulkPickAll-{{ pane }}"
-          onclick="bulkAll('{{ pane }}', true)">☑ Tümünü Seç</button>
-  <span class="bulk-count"><strong id="bulkNum-{{ pane }}">0</strong> kayıt seçildi</span>
+          onclick="bulkAll('{{ pane }}', true)">☑ {{ T.bulk_select_all }}</button>
+  <span class="bulk-count"><strong id="bulkNum-{{ pane }}">0</strong> {{ T.bulk_selected }}</span>
   <div class="bulk-btns">
-    <button type="button" class="btn btn-success btn-sm" onclick="bulkDo('{{ pane }}','approve')">✅ Onayla</button>
-    <button type="button" class="btn btn-outline btn-sm" onclick="bulkDo('{{ pane }}','deactivate')">⏸ Pasife Al</button>
-    <button type="button" class="btn btn-danger btn-sm" onclick="bulkDo('{{ pane }}','delete')">🗑 Seçilenleri Sil</button>
-    <button type="button" class="btn btn-ghost btn-sm" onclick="bulkAll('{{ pane }}',false)">Seçimi Temizle</button>
+    <button type="button" class="btn btn-success btn-sm" onclick="bulkDo('{{ pane }}','approve')">✅ {{ T.bulk_approve }}</button>
+    <button type="button" class="btn btn-outline btn-sm" onclick="bulkDo('{{ pane }}','deactivate')">⏸ {{ T.bulk_deactivate }}</button>
+    <button type="button" class="btn btn-danger btn-sm" onclick="bulkDo('{{ pane }}','delete')">🗑 {{ T.bulk_delete }}</button>
+    <button type="button" class="btn btn-ghost btn-sm" onclick="bulkAll('{{ pane }}',false)">{{ T.bulk_clear }}</button>
   </div>
 </div>
 
@@ -55,7 +55,7 @@
           <input type="checkbox" class="bulk-master" id="bulkMaster-{{ pane }}"
                  onchange="bulkAll('{{ pane }}', this.checked)" title="Tümünü seç" />
         </th>
-        {% if show_score %}<th style="width:72px;">Şüphe</th>{% endif %}
+        {% if show_score %}<th style="width:72px;">{{ T.suspicion_score }}</th>{% endif %}
         <th>{{ T.dealer_company }}</th>
         <th class="col-hide-sm">{{ T.dealer_email }}</th>
         <th>{{ T.dealer_status }}</th>
@@ -100,7 +100,7 @@
         <td class="col-hide-sm">
           {{ d.created_at[:10] if d.created_at else '-' }}
           {% if d.reg_ip %}<div style="font-size:10px;color:var(--text-muted);">IP {{ d.reg_ip }}</div>{% endif %}
-          {% if not d.last_login %}<div style="font-size:10px;color:var(--text-muted);">hiç giriş yapmadı</div>{% endif %}
+          {% if not d.last_login %}<div style="font-size:10px;color:var(--text-muted);">{{ T.never_logged_in }}</div>{% endif %}
           {% if show_score and d.spam_reasons %}
           <div style="font-size:10px;color:#f87171;max-width:200px;line-height:1.4;margin-top:3px;">
             {{ d.spam_reasons|join(' • ') }}
@@ -231,9 +231,7 @@
 </div>
 <div id="tab-spam" class="tab-pane card" style="display:none;">
   <div style="padding:14px 16px;border-bottom:1px solid var(--border);font-size:13px;color:var(--text-muted);">
-    Bot kaydı olma şüphesi taşıyan hesaplar — puan yükseldikçe şüphe artar.
-    Nedenler satırın yanında yazılıdır. <strong>Silmeden önce listeyi gözden geçirin;</strong>
-    bu bir tahmindir, gerçek bir bayi de listeye düşebilir.
+    {{ T.suspicious_hint }}
   </div>
   {{ dealer_table(suspicious, 'spam', show_score=true) }}
 </div>

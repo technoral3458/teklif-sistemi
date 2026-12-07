@@ -15,10 +15,14 @@ REG_LIMIT_DAY = 6
 
 
 def _admin_ctx():
+    from config import DEMO_EMAIL, DEMO_PASS
     company = fdb.get_company() or {}
     return {
         "admin_logo": company.get("logo_path") or "",
         "admin_company": company.get("company_name") or "",
+        # Yalnızca tanıtım kurulumunda dolu gelir (config bunu DEMO_MODE'a bağlar)
+        "demo_email": DEMO_EMAIL,
+        "demo_pass": DEMO_PASS,
     }
 
 

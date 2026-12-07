@@ -1,10 +1,15 @@
 from fastapi.templating import Jinja2Templates
 from translations import get_T
 from auth import get_impersonator
+from config import DEFAULT_LANG, DEMO_MODE, ADMIN_COMPANY
 
 templates = Jinja2Templates(directory="templates")
 templates.env.globals['_T'] = get_T
 templates.env.globals['_get_impersonator'] = get_impersonator
+# Kurulum ayarları her şablonda okunabilsin
+templates.env.globals['DEFAULT_LANG'] = DEFAULT_LANG
+templates.env.globals['DEMO_MODE'] = DEMO_MODE
+templates.env.globals['INSTANCE_NAME'] = ADMIN_COMPANY
 
 
 def _pending_requests_count():

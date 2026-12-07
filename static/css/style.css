@@ -873,3 +873,27 @@ input.search-box:focus { outline: none; border-color: var(--accent); }
 @media (max-width: 700px) {
   .bulk-btns { margin-left: 0; width: 100%; }
 }
+
+
+/* ── Tanıtım (demo) kurulumu şeridi ───────────────────────────────
+   Yalnızca DEMO_MODE=1 ile çalışan kurulumlarda görünür; gerçek
+   kurulumla karıştırılmasın diye her sayfanın en üstünde durur.
+   Kenar menü ve üst çubuk sabit konumlu olduğu için, şerit varken
+   ikisi de --demo-h kadar aşağı kayar. */
+:root { --demo-h: 34px; }
+.demo-ribbon {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: #b45309; color: #fff;
+  padding: 7px 16px; font-size: 13px; line-height: 1.45;
+  position: fixed; top: 0; left: 0; right: 0; z-index: 70;
+  min-height: var(--demo-h); box-sizing: border-box;
+}
+body.has-demo-ribbon .sidebar { top: var(--demo-h); }
+body.has-demo-ribbon .topbar  { top: var(--demo-h); }
+body.has-demo-ribbon .main-content { margin-top: calc(var(--topbar-h) + var(--demo-h)); }
+@media (max-width: 600px) { :root { --demo-h: 46px; } }
+.demo-ribbon-badge {
+  background: #fff; color: #b45309; font-weight: 800; letter-spacing: .5px;
+  border-radius: 4px; padding: 1px 8px; font-size: 11.5px; flex: none;
+}
+@media (max-width: 600px) { .demo-ribbon { font-size: 12px; padding: 6px 12px; } }
