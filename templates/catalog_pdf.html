@@ -160,6 +160,9 @@ body { font-family: "DejaVu Sans", Arial, sans-serif; color: #111827; background
 .sp-td-content { padding: 3mm 4mm; vertical-align: top; }
 .sp-title { font-size: 9.5pt; font-weight: 700; color: #0A1628; margin-bottom: 1.5mm; }
 .sp-desc  { font-size: 9pt; color: #374151; line-height: 1.6; }
+.sp-video { display: inline-block; margin-top: 4px; padding: 3px 10px;
+            background: #e67e22; color: #fff; border-radius: 3px;
+            font-size: 8pt; font-weight: 600; text-decoration: none; }
 
 /* ══════════════════ OPTIONS ══════════════════ */
 .opt-outer { width: 100%; border-collapse: separate; border-spacing: 3.5mm 4mm; }
@@ -323,6 +326,9 @@ body { font-family: "DejaVu Sans", Arial, sans-serif; color: #111827; background
       <td class="sp-td-content">
         <div class="sp-title">{{ s.title }}</div>
         {% if d %}<div class="sp-desc">{{ d }}</div>{% endif %}
+        {% if s.get('video') %}
+        <a class="sp-video" href="{{ s.video }}">&#9654; {{ _T(lang).watch_video }}</a>
+        {% endif %}
       </td>
     </tr>
     {% endfor %}

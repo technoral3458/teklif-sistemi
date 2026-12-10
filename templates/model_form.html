@@ -340,13 +340,14 @@ function calcTotalCost() {
 function _esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function _escQ(s) { return (s||'').replace(/"/g,'&quot;'); }
 
-function addSpecRow(title, desc, imgPath, descEn, descZh, isLine, descRo) {
+function addSpecRow(title, desc, imgPath, descEn, descZh, isLine, descRo, video) {
   title   = title   || '';
   desc    = desc    || '';
   imgPath = imgPath || '';
   descEn  = descEn  || '';
   descZh  = descZh  || '';
   descRo  = descRo  || '';
+  video   = video   || '';
   isLine  = !!isLine;
   const container = document.getElementById('specsRows');
   const row = document.createElement('div');
@@ -374,6 +375,8 @@ function addSpecRow(title, desc, imgPath, descEn, descZh, isLine, descRo) {
       <textarea class="spec-desc-en form-control" rows="1" placeholder="🇬🇧 Description (EN)" style="font-size:12px;">${_esc(descEn)}</textarea>
       <textarea class="spec-desc-zh form-control" rows="1" placeholder="🇨🇳 说明 (ZH)" style="font-size:12px;">${_esc(descZh)}</textarea>
       <textarea class="spec-desc-ro form-control" rows="1" placeholder="🇷🇴 Descriere (RO)" style="font-size:12px;">${_esc(descRo)}</textarea>
+      <input type="url" class="spec-video form-control" placeholder="▶ {{ T.spec_video_ph }}"
+             value="${_escQ(video)}" style="font-size:12px;" />
       <label class="spec-line-lb" style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12px;color:var(--text-muted);margin-top:2px;"
              title="İşaretlenirse bu özellik yalnızca 2'li ve üzeri hat tekliflerinde görünür. Tek makinelik tekliflerde gizlenir.">
         <input type="checkbox" class="spec-line" ${isLine ? 'checked' : ''} style="width:15px;height:15px;" />
@@ -427,10 +430,13 @@ function serializeSpecs() {
     const descRo = (row.querySelector('.spec-desc-ro')?.value || '').trim();
     const img    = row.querySelector('.spec-img-path').value;
     const line   = row.querySelector('.spec-line').checked;
-    specs.push({title, desc, img, line});
-    specsEn.push({title, desc: descEn, img, line});
-    specsZh.push({title, desc: descZh, img, line});
-    specsRo.push({title, desc: descRo, img, line});
+    // Video bağlantısı dilden bağımsız: resim ve başlık gibi dört dile de
+    // aynı yazılır, kullanıcı tek sefer girer.
+    const video  = (row.querySelector('.spec-video')?.value || '').trim();
+    specs.push({title, desc, img, line, video});
+    specsEn.push({title, desc: descEn, img, line, video});
+    specsZh.push({title, desc: descZh, img, line, video});
+    specsRo.push({title, desc: descRo, img, line, video});
   });
   document.getElementById('specsData').value    = JSON.stringify(specs);
   document.getElementById('specsData_en').value = JSON.stringify(specsEn);
@@ -470,7 +476,8 @@ function loadSpecs(rawTr, rawEn, rawZh, rawRo) {
       (specsEn[i] || {}).desc || '',
       (specsZh[i] || {}).desc || '',
       s.line,
-      (specsRo[i] || {}).desc || ''
+      (specsRo[i] || {}).desc || '',
+      s.video || ''
     );
   });
 }
@@ -554,7 +561,7 @@ async function importFromExcel(input) {
       const en = (data.specs_en || [])[i] || {};
       const zh = (data.specs_zh || [])[i] || {};
       const ro = (data.specs_ro || [])[i] || {};
-      addSpecRow(s.title || '', s.desc || '', '', en.desc || '', zh.desc || '', false, ro.desc || '');
+      addSpecRow(s.title || '', s.desc || '', '', en.desc || '', zh.desc || '', false, ro.desc || '', '');
     });
   }
 

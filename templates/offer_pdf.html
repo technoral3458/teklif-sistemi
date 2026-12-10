@@ -89,6 +89,12 @@ body { font-family: Arial, "WenQuanYi Zen Hei", Helvetica, sans-serif; font-size
 .notes-box { margin-top:14px; padding:10px 14px; background:#fffdf0; border:1px solid #f0e8c0; border-radius:4px; }
 .notes-box-title { font-weight:600; font-size:9.5pt; margin-bottom:4px; }
 .footer-note { text-align:center; font-size:8pt; color:#aaa; margin-top:18px; border-top:1px solid #eee; padding-top:8px; }
+  /* Video bağlantısı — PDF'te tıklanabilir düğme olarak çıkar */
+  .spec-video-btn {
+    display: inline-block; margin-top: 5px; padding: 4px 12px;
+    background: #e67e22; color: #fff; border-radius: 4px;
+    font-size: 8.5pt; text-decoration: none; font-weight: 600;
+  }
 </style>
 </head>
 <body>
@@ -147,6 +153,9 @@ body { font-family: Arial, "WenQuanYi Zen Hei", Helvetica, sans-serif; font-size
     <div class="spec-body">
       <div class="spec-title">{{ spec.title }}</div>
       <div class="spec-desc">{{ spec.desc }}</div>
+      {% if spec.video %}
+      <a href="{{ spec.video }}" class="spec-video-btn">&#9654; {{ _T(lang).watch_video }}</a>
+      {% endif %}
     </div>
   </div>
   {% endif %}
@@ -182,7 +191,7 @@ body { font-family: Arial, "WenQuanYi Zen Hei", Helvetica, sans-serif; font-size
           </div>
           {% if item.description %}<div class="opt-desc-txt">{{ item.description }}</div>{% endif %}
           {% if item.video_url %}
-          <a href="{{ item.video_url }}" style="display:inline-block;margin-top:5px;padding:4px 12px;background:#e67e22;color:#fff;border-radius:4px;font-size:8.5pt;text-decoration:none;font-weight:600;">▶ Video İzle</a>
+          <a href="{{ item.video_url }}" class="spec-video-btn">&#9654; {{ _T(lang).watch_video }}</a>
           {% endif %}
         </td>
         <td style="text-align:right;white-space:nowrap;vertical-align:middle;">

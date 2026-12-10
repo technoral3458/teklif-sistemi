@@ -117,6 +117,11 @@ body { font-family: Arial, Helvetica, sans-serif; font-size:10pt; color:#1a1a1a;
     <div>
       <div class="spec-title">{{ spec.title }}</div>
       <div class="spec-desc">{{ spec.desc }}</div>
+      {% if spec.video %}
+      <div style="font-size:9px;color:#3b82f6;margin-top:2px;">
+        ▶ <a href="{{ spec.video }}" style="color:#3b82f6;">{{ spec.video }}</a>
+      </div>
+      {% endif %}
     </div>
   </div>
   {% endif %}
