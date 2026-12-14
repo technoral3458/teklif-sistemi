@@ -184,10 +184,15 @@
             <input type="hidden" name="specs_zh" id="specsData_zh" value="" />
             <input type="hidden" name="specs_ro" id="specsData_ro" value="" />
             <div id="specsRows" style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px;"></div>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="addSpecRow()">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;vertical-align:middle;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              {{ T.btn_add }}
-            </button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="addSpecRow()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;vertical-align:middle;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                {{ T.btn_add }}
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="openSpecLib()">
+                📚 {{ T.speclib_from_library }}
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -316,6 +321,31 @@
     <a href="/models" class="btn btn-ghost">{{ T.btn_cancel }}</a>
   </div>
 </form>
+<!-- ═══ Kütüphaneden özellik seç ═══ -->
+<div id="specLibModal" class="modal-overlay">
+  <div class="modal-box" style="max-width:680px;">
+    <div class="modal-header">
+      <h3 class="modal-title">📚 {{ T.speclib_pick_title }}</h3>
+      <button class="modal-close" onclick="closeModal('specLibModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px;">{{ T.speclib_pick_hint }}</p>
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+        <input type="text" id="slSearch" class="form-control" style="flex:1;min-width:180px;"
+               placeholder="{{ T.speclib_search }}" oninput="renderSpecLib()" />
+        <select id="slGroup" class="form-control" style="max-width:190px;" onchange="renderSpecLib()">
+          <option value="">{{ T.speclib_all_groups }}</option>
+        </select>
+      </div>
+      <div id="slList" style="max-height:360px;overflow:auto;display:flex;flex-direction:column;gap:5px;"></div>
+    </div>
+    <div class="card-footer" style="display:flex;gap:8px;justify-content:flex-end;align-items:center;">
+      <span id="slCount" style="font-size:12.5px;color:var(--text-muted);margin-right:auto;"></span>
+      <button type="button" class="btn btn-ghost" onclick="closeModal('specLibModal')">{{ T.btn_cancel }}</button>
+      <button type="button" class="btn btn-primary" onclick="addSelectedFromLib()">{{ T.speclib_add_selected }}</button>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
@@ -340,7 +370,7 @@ function calcTotalCost() {
 function _esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function _escQ(s) { return (s||'').replace(/"/g,'&quot;'); }
 
-function addSpecRow(title, desc, imgPath, descEn, descZh, isLine, descRo, video) {
+function addSpecRow(title, desc, imgPath, descEn, descZh, isLine, descRo, video, libId) {
   title   = title   || '';
   desc    = desc    || '';
   imgPath = imgPath || '';
@@ -352,6 +382,9 @@ function addSpecRow(title, desc, imgPath, descEn, descZh, isLine, descRo, video)
   const container = document.getElementById('specsRows');
   const row = document.createElement('div');
   row.className = 'spec-row';
+  // Satırın hangi kütüphane kaydından geldiği; "kaç makinede kullanılıyor"
+  // sayacı ve ileride güncelleme uyarısı bunu okuyor.
+  if (libId) row.dataset.libId = libId;
   row.style.cssText = 'display:flex;align-items:flex-start;gap:8px;padding:10px;background:var(--surface-2);border-radius:8px;border:1px solid var(--border);';
 
   const hasImg = !!imgPath;
@@ -383,7 +416,11 @@ function addSpecRow(title, desc, imgPath, descEn, descZh, isLine, descRo, video)
         <span>🔗 Sadece hat teklifinde göster</span>
       </label>
     </div>
-    <button type="button" onclick="removeSpecRow(this)" class="btn btn-danger btn-sm" style="flex-shrink:0;margin-top:2px;" title="Sil">✕</button>
+    <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;margin-top:2px;">
+      <button type="button" onclick="removeSpecRow(this)" class="btn btn-danger btn-sm" title="{{ T.btn_delete }}">✕</button>
+      <button type="button" onclick="saveRowToLib(this)" class="btn btn-ghost btn-sm"
+              title="{{ T.speclib_save_to_library }}" style="padding:2px 7px;">📚</button>
+    </div>
   `;
   container.appendChild(row);
 }
@@ -410,6 +447,125 @@ async function uploadSpecImage(input) {
 
 function removeSpecRow(btn) { btn.closest('.spec-row').remove(); }
 
+// ── Özellik kütüphanesi ───────────────────────────────────────────────
+// Kütüphaneden seçilen özellik satır olarak KOPYALANIR: resim, video ve
+// dört dildeki açıklama birlikte gelir, sonra bu makineye göre serbestçe
+// değiştirilebilir.
+var _specLib = [];
+
+async function openSpecLib() {
+  openModal('specLibModal');
+  var list = document.getElementById('slList');
+  if (!_specLib.length) {
+    list.innerHTML = '<div style="padding:18px;text-align:center;color:var(--text-muted);">…</div>';
+    try {
+      const res = await fetch('/ozellik-kutuphanesi/api/list');
+      const data = await res.json();
+      _specLib = data.entries || [];
+      var sel = document.getElementById('slGroup');
+      (data.groups || []).forEach(function (g) {
+        var o = document.createElement('option'); o.value = g; o.textContent = g;
+        sel.appendChild(o);
+      });
+    } catch (e) {
+      list.innerHTML = '<div style="padding:18px;text-align:center;color:var(--danger);">—</div>';
+      return;
+    }
+  }
+  renderSpecLib();
+}
+
+function renderSpecLib() {
+  var q = (document.getElementById('slSearch').value || '').toLowerCase().trim();
+  var g = document.getElementById('slGroup').value;
+  var list = document.getElementById('slList');
+  // Bu makinede zaten olan başlıklar baştan işaretsiz ve uyarılı gelsin
+  var have = {};
+  document.querySelectorAll('.spec-row .spec-title').forEach(function (i) {
+    have[(i.value || '').trim().toLowerCase()] = true;
+  });
+  var rows = _specLib.filter(function (e) {
+    if (g && e.grp !== g) return false;
+    if (!q) return true;
+    return ((e.title || '') + ' ' + (e.description || '')).toLowerCase().indexOf(q) >= 0;
+  });
+  if (!rows.length) {
+    list.innerHTML = '<div style="padding:18px;text-align:center;color:var(--text-muted);">'
+      + {{ T.speclib_none|tojson }} + '</div>';
+    document.getElementById('slCount').textContent = '';
+    return;
+  }
+  list.innerHTML = rows.map(function (e) {
+    var dup = have[(e.title || '').trim().toLowerCase()];
+    var img = e.img
+      ? '<img src="/static/' + e.img + '" style="width:40px;height:40px;object-fit:cover;border-radius:5px;flex:none;" />'
+      : '<div style="width:40px;height:40px;background:var(--surface);border-radius:5px;flex:none;"></div>';
+    return '<label style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--surface-2);'
+      + 'border:1px solid var(--border);border-radius:7px;cursor:pointer;' + (dup ? 'opacity:.55;' : '') + '">'
+      + '<input type="checkbox" class="sl-chk" value="' + e.id + '" ' + (dup ? 'disabled' : '')
+      + ' onchange="slCount()" style="width:16px;height:16px;flex:none;" />'
+      + img
+      + '<span style="min-width:0;flex:1;">'
+      + '<span style="font-weight:600;font-size:13.5px;">' + _esc(e.title || '') + '</span>'
+      + (e.description ? '<span style="display:block;font-size:12px;color:var(--text-muted);">'
+          + _esc(e.description.slice(0, 80)) + '</span>' : '')
+      + '</span>'
+      + (e.video ? '<span style="color:#e67e22;flex:none;">▶</span>' : '')
+      + (e.grp ? '<span class="badge badge-blue" style="flex:none;">' + _esc(e.grp) + '</span>' : '')
+      + '</label>';
+  }).join('');
+  slCount();
+}
+
+function slCount() {
+  var n = document.querySelectorAll('.sl-chk:checked').length;
+  document.getElementById('slCount').textContent = n ? n + ' ✓' : '';
+}
+
+function addSelectedFromLib() {
+  var ids = Array.from(document.querySelectorAll('.sl-chk:checked')).map(function (c) { return +c.value; });
+  if (!ids.length) { closeModal('specLibModal'); return; }
+  ids.forEach(function (id) {
+    var e = _specLib.find(function (x) { return x.id === id; });
+    if (!e) return;
+    addSpecRow(e.title, e.description || '', e.img || '',
+               e.description_en || '', e.description_zh || '', false,
+               e.description_ro || '', e.video || '', e.id);
+  });
+  closeModal('specLibModal');
+}
+
+// Satırı kütüphaneye kaydet
+async function saveRowToLib(btn) {
+  var row = btn.closest('.spec-row');
+  var title = (row.querySelector('.spec-title').value || '').trim();
+  if (!title) { alert({{ T.speclib_title_ph|tojson }}); return; }
+  var body = {
+    title: title,
+    desc:    (row.querySelector('.spec-desc').value || '').trim(),
+    desc_en: (row.querySelector('.spec-desc-en')?.value || '').trim(),
+    desc_zh: (row.querySelector('.spec-desc-zh')?.value || '').trim(),
+    desc_ro: (row.querySelector('.spec-desc-ro')?.value || '').trim(),
+    img:     row.querySelector('.spec-img-path').value || '',
+    video:   (row.querySelector('.spec-video')?.value || '').trim(),
+    grp:     ''
+  };
+  btn.disabled = true;
+  try {
+    const res = await fetch('/ozellik-kutuphanesi/add-row', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+    });
+    const d = await res.json();
+    if (d.error) { alert(d.error); return; }
+    _specLib = [];   // pencere bir daha açılınca tazelensin
+    if (d.id) row.dataset.libId = d.id;   // satır artık kütüphaneye bağlı sayılır
+    btn.textContent = '✓';
+    setTimeout(function () { btn.textContent = '📚'; btn.disabled = false; }, 1600);
+  } catch (e) {
+    alert('—'); btn.disabled = false;
+  }
+}
+
 function moveSpecRow(btn, dir) {
   const row    = btn.closest('.spec-row');
   const parent = row.parentNode;
@@ -433,10 +589,13 @@ function serializeSpecs() {
     // Video bağlantısı dilden bağımsız: resim ve başlık gibi dört dile de
     // aynı yazılır, kullanıcı tek sefer girer.
     const video  = (row.querySelector('.spec-video')?.value || '').trim();
-    specs.push({title, desc, img, line, video});
-    specsEn.push({title, desc: descEn, img, line, video});
-    specsZh.push({title, desc: descZh, img, line, video});
-    specsRo.push({title, desc: descRo, img, line, video});
+    const libId  = row.dataset.libId ? +row.dataset.libId : null;
+    const base   = {title, img, line, video};
+    if (libId) base.lib_id = libId;
+    specs.push({...base, desc});
+    specsEn.push({...base, desc: descEn});
+    specsZh.push({...base, desc: descZh});
+    specsRo.push({...base, desc: descRo});
   });
   document.getElementById('specsData').value    = JSON.stringify(specs);
   document.getElementById('specsData_en').value = JSON.stringify(specsEn);
@@ -477,7 +636,8 @@ function loadSpecs(rawTr, rawEn, rawZh, rawRo) {
       (specsZh[i] || {}).desc || '',
       s.line,
       (specsRo[i] || {}).desc || '',
-      s.video || ''
+      s.video || '',
+      s.lib_id || null
     );
   });
 }

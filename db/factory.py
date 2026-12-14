@@ -308,6 +308,27 @@ def init():
         _acol(cur, "offers", "delivery_term_id",       "INTEGER DEFAULT NULL")
         _acol(cur, "offers", "delivery_term_discount",  "REAL DEFAULT 0")
 
+        # ── Özellik kütüphanesi ──────────────────────────────────────────
+        # Makinelerin standart özellikleri bugün her modelin kendi JSON'unda
+        # ayrı ayrı duruyor. Bu tablo paylaşılan bir havuz: bir özelliği bir
+        # kez yazıp birden çok makineye eklemek için. Modele eklenirken satır
+        # KOPYALANIR (bağlanmaz) — değer makineye göre değişebildiği için
+        # (ör. "Spindle Gücü" bir makinede 9 kW, diğerinde 12 kW).
+        # lib_id, satırın hangi kütüphane kaydından geldiğini hatırlar.
+        cur.execute("""CREATE TABLE IF NOT EXISTS spec_library(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            description TEXT DEFAULT '',
+            description_en TEXT DEFAULT '',
+            description_zh TEXT DEFAULT '',
+            description_ro TEXT DEFAULT '',
+            img TEXT DEFAULT '',
+            video TEXT DEFAULT '',
+            grp TEXT DEFAULT '',
+            created_at TEXT DEFAULT(datetime('now'))
+        )""")
+        cur.execute("CREATE INDEX IF NOT EXISTS ix_speclib_title ON spec_library(title)")
+
         # Production steps table
         cur.execute("""CREATE TABLE IF NOT EXISTS production_steps(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -2320,3 +2341,286 @@ def count_new_service_requests():
         r = c.execute(
             "SELECT COUNT(*) FROM service_requests WHERE status='Yeni'").fetchone()
     return r[0] if r else 0
+
+
+# ── Özellik kütüphanesi ───────────────────────────────────────────────────────
+
+_SLCOLS = ("id,title,description,description_en,description_zh,description_ro,"
+           "img,video,grp,created_at")
+_SLKEYS = ["id", "title", "description", "description_en", "description_zh",
+           "description_ro", "img", "video", "grp", "created_at"]
+
+
+def _rsl(r):
+    return dict(zip(_SLKEYS, r))
+
+
+def get_spec_library(grp=None):
+    q = f"SELECT {_SLCOLS} FROM spec_library"
+    p = []
+    if grp:
+        q += " WHERE grp=?"
+        p.append(grp)
+    q += " ORDER BY grp, title COLLATE NOCASE"
+    with _c() as c:
+        return [_rsl(r) for r in c.execute(q, p).fetchall()]
+
+
+def get_spec_lib_entry(sid):
+    with _c() as c:
+        r = c.execute(f"SELECT {_SLCOLS} FROM spec_library WHERE id=?", (sid,)).fetchone()
+    return _rsl(r) if r else None
+
+
+def spec_library_groups():
+    with _c() as c:
+        rows = c.execute(
+            "SELECT DISTINCT grp FROM spec_library WHERE grp<>'' ORDER BY grp").fetchall()
+    return [r[0] for r in rows]
+
+
+_SL_EDITABLE = ["title", "description", "description_en", "description_zh",
+                "description_ro", "img", "video", "grp"]
+
+
+def add_spec_lib(**kw):
+    f = {k: (v or "") for k, v in kw.items() if k in _SL_EDITABLE}
+    if not f.get("title"):
+        return None
+    cols = ",".join(f)
+    ph = ",".join("?" * len(f))
+    with _c() as c:
+        cur = c.execute(f"INSERT INTO spec_library({cols}) VALUES({ph})", list(f.values()))
+        return cur.lastrowid
+
+
+def upd_spec_lib(sid, **kw):
+    f = {k: (v or "") for k, v in kw.items() if k in _SL_EDITABLE}
+    if not f:
+        return
+    sets = ",".join(f"{k}=?" for k in f)
+    with _c() as c:
+        c.execute(f"UPDATE spec_library SET {sets} WHERE id=?", list(f.values()) + [sid])
+
+
+def del_spec_lib(sid):
+    with _c() as c:
+        c.execute("DELETE FROM spec_library WHERE id=?", (sid,))
+
+
+def del_spec_libs(ids) -> int:
+    want = {int(i) for i in ids if str(i).strip().isdigit()}
+    if not want:
+        return 0
+    q = ",".join("?" * len(want))
+    with _c() as c:
+        c.execute(f"DELETE FROM spec_library WHERE id IN ({q})", list(want))
+    return len(want)
+
+
+def spec_lib_usage():
+    """{kütüphane kaydı id: o özelliği taşıyan model sayısı}.
+
+    Eşleştirme başlığa göre yapılır, yalnızca lib_id'ye göre değil: kütüphane
+    mevcut makinelerden aktarıldığında satırlarda henüz lib_id olmaz, ama
+    özellik o makinelerde fiilen vardır. Başlıkla sayınca sayfa gerçeği gösterir.
+    """
+    import json as _json
+    lib = {_norm_title(e["title"]): e["id"] for e in get_spec_library()}
+    if not lib:
+        return {}
+    counts = {}
+    with _c() as c:
+        rows = c.execute("SELECT specs FROM models").fetchall()
+    for (raw,) in rows:
+        try:
+            spec_rows = _json.loads(raw or "[]")
+        except Exception:
+            continue
+        seen = set()
+        for s in spec_rows:
+            if not isinstance(s, dict):
+                continue
+            lid = lib.get(_norm_title(s.get("title")))
+            if lid:
+                seen.add(lid)
+        for lid in seen:
+            counts[lid] = counts.get(lid, 0) + 1
+    return counts
+
+
+def _norm_title(t):
+    """Başlıkları eşleştirmek için sadeleştirir: büyük/küçük harf, fazla boşluk."""
+    return " ".join((t or "").split()).lower()
+
+
+def scan_model_specs():
+    """Bütün modellerin özellik satırlarını okur, başlığa göre gruplar.
+
+    Hiçbir şeyi değiştirmez — yalnızca okur. Aktarmadan önce "ne olacak"
+    raporunu çıkarmak ve aktarmanın kendisi bunu kullanır.
+
+    Döndürdüğü her öğe:
+      title        en sık kullanılan yazımıyla başlık
+      models       bu başlığı taşıyan model adları
+      descriptions {açıklama: kaç modelde}  — aynı başlık farklı değer taşıyabilir
+      img / video  ilk bulunan resim ve video adresi
+      variants     farklı açıklama sayısı (1'den büyükse değer makineye özel)
+    """
+    import json as _json
+    from collections import Counter
+
+    with _c() as c:
+        rows = c.execute(
+            "SELECT id,name,category_id,specs,specs_en,specs_zh,specs_ro FROM models"
+        ).fetchall()
+
+    cats = {c0["id"]: c0["name"] for c0 in get_cats()}
+    buckets = {}
+
+    for mid, mname, cat_id, s_tr, s_en, s_zh, s_ro in rows:
+        def _rows(raw):
+            try:
+                v = _json.loads(raw or "[]")
+                return v if isinstance(v, list) else []
+            except Exception:
+                return []
+
+        tr = _rows(s_tr)
+        others = {"en": _rows(s_en), "zh": _rows(s_zh), "ro": _rows(s_ro)}
+
+        for i, s in enumerate(tr):
+            if not isinstance(s, dict):
+                continue
+            title = (s.get("title") or "").strip()
+            if not title:
+                continue
+            key = _norm_title(title)
+            b = buckets.setdefault(key, {
+                "titles": Counter(), "models": [], "descriptions": Counter(),
+                "desc_en": Counter(), "desc_zh": Counter(), "desc_ro": Counter(),
+                "img": "", "video": "", "groups": Counter(),
+            })
+            b["titles"][title] += 1
+            if mname not in b["models"]:
+                b["models"].append(mname)
+            b["descriptions"][(s.get("desc") or "").strip()] += 1
+            # Diğer dillerin aynı sıradaki satırı (dört liste paralel tutuluyor)
+            for lg in ("en", "zh", "ro"):
+                lst = others[lg]
+                d = (lst[i].get("desc") or "").strip() if i < len(lst) and isinstance(lst[i], dict) else ""
+                if d:
+                    b[f"desc_{lg}"][d] += 1
+            if not b["img"] and (s.get("img") or ""):
+                b["img"] = s["img"]
+            if not b["video"] and (s.get("video") or ""):
+                b["video"] = s["video"]
+            if cat_id and cats.get(cat_id):
+                b["groups"][cats[cat_id]] += 1
+
+    out = []
+    for key, b in buckets.items():
+        real_descs = {d: n for d, n in b["descriptions"].items() if d}
+        out.append({
+            "title": b["titles"].most_common(1)[0][0],
+            "models": b["models"],
+            "model_count": len(b["models"]),
+            "descriptions": dict(b["descriptions"]),
+            "variants": len(real_descs),
+            "desc": (max(real_descs, key=real_descs.get) if real_descs else ""),
+            "desc_en": (b["desc_en"].most_common(1)[0][0] if b["desc_en"] else ""),
+            "desc_zh": (b["desc_zh"].most_common(1)[0][0] if b["desc_zh"] else ""),
+            "desc_ro": (b["desc_ro"].most_common(1)[0][0] if b["desc_ro"] else ""),
+            "img": b["img"],
+            "video": b["video"],
+            "grp": (b["groups"].most_common(1)[0][0] if b["groups"] else ""),
+        })
+    out.sort(key=lambda e: (-e["model_count"], e["title"].lower()))
+    return out
+
+
+def import_specs_to_library():
+    """Modellerdeki özelliklerden kütüphaneyi doldurur.
+
+    Modellere DOKUNMAZ — yalnızca okur ve kütüphaneye yeni kayıt ekler.
+    Kütüphanede aynı başlık zaten varsa atlar, böylece tekrar tekrar
+    çalıştırmak güvenlidir.
+    """
+    existing = {_norm_title(e["title"]) for e in get_spec_library()}
+    added = skipped = 0
+    for e in scan_model_specs():
+        if _norm_title(e["title"]) in existing:
+            skipped += 1
+            continue
+        add_spec_lib(
+            title=e["title"], description=e["desc"],
+            description_en=e["desc_en"], description_zh=e["desc_zh"],
+            description_ro=e["desc_ro"],
+            img=e["img"], video=e["video"], grp=e["grp"],
+        )
+        existing.add(_norm_title(e["title"]))
+        added += 1
+    return {"added": added, "skipped": skipped}
+
+
+def apply_spec_to_models(lib_id, model_ids):
+    """Kütüphanedeki bir özelliği seçilen makinelere ekler.
+
+    Satır kopyalanır; makinede zaten aynı başlık varsa o makine atlanır.
+    Dört dilin listesi paralel tutulduğu için hepsine aynı anda eklenir.
+    """
+    import json as _json
+    e = get_spec_lib_entry(lib_id)
+    if not e:
+        return {"added": 0, "skipped": 0}
+
+    want = [int(i) for i in model_ids if str(i).strip().isdigit()]
+    if not want:
+        return {"added": 0, "skipped": 0}
+
+    base = {"title": e["title"], "img": e["img"] or "", "video": e["video"] or "",
+            "line": False, "lib_id": lib_id}
+    per_lang = {
+        "specs":    e["description"] or "",
+        "specs_en": e["description_en"] or "",
+        "specs_zh": e["description_zh"] or "",
+        "specs_ro": e["description_ro"] or "",
+    }
+
+    added = skipped = 0
+    q = ",".join("?" * len(want))
+    with _c() as c:
+        rows = c.execute(
+            f"SELECT id,specs,specs_en,specs_zh,specs_ro FROM models WHERE id IN ({q})",
+            want).fetchall()
+        for mid, *raws in rows:
+            cols = ["specs", "specs_en", "specs_zh", "specs_ro"]
+            parsed = {}
+            for col, raw in zip(cols, raws):
+                try:
+                    v = _json.loads(raw or "[]")
+                    parsed[col] = v if isinstance(v, list) else []
+                except Exception:
+                    parsed[col] = []
+            # Aynı başlık zaten varsa dokunma
+            if any(_norm_title(s.get("title")) == _norm_title(e["title"])
+                   for s in parsed["specs"] if isinstance(s, dict)):
+                skipped += 1
+                continue
+            # Diller farklı uzunlukta olabilir (bir dil hiç doldurulmamış
+            # olabilir). Eksik satırları BOŞ değil, Türkçesiyle doldururuz:
+            # PDF, o dilin listesi boşken Türkçeye düşüyor; boş satır
+            # eklersek bu düşüş bozulur ve çeviriler kaybolmuş görünür.
+            n = len(parsed["specs"])
+            for col in cols:
+                lst = parsed[col]
+                while len(lst) < n:
+                    src = parsed["specs"][len(lst)]
+                    lst.append(dict(src) if isinstance(src, dict) else
+                               {"title": "", "desc": "", "img": "", "line": False})
+                lst.append({**base, "desc": per_lang[col] or per_lang["specs"]})
+            c.execute(
+                "UPDATE models SET specs=?,specs_en=?,specs_zh=?,specs_ro=? WHERE id=?",
+                [_json.dumps(parsed[col], ensure_ascii=False) for col in cols] + [mid])
+            added += 1
+    return {"added": added, "skipped": skipped}

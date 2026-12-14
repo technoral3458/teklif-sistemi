@@ -76,6 +76,13 @@
       </a>
       {% endif %}
 
+      {% if user and user.role == 'admin' %}
+      <a href="/ozellik-kutuphanesi" class="nav-link {% if active_page == 'spec_library' %}active{% endif %}">
+        <span class="nav-icon" style="background:linear-gradient(135deg,#d97706,#f59e0b);border-radius:8px;padding:5px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7"/><path d="M9 11h7"/></svg></span>
+        <span class="nav-label">{{ _T(user.lang if user else 'tr').speclib_nav }}</span>
+      </a>
+      {% endif %}
+
       {% if not _menus or 'options' in _menus or (user and user.is_manufacturer) %}
       <a href="/options" class="nav-link {% if active_page == 'options' %}active{% endif %}">
         <span class="nav-icon" style="background:linear-gradient(135deg,#10b981,#34d399);border-radius:8px;padding:5px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2"/></svg></span>
