@@ -34,3 +34,9 @@ env/
 .DS_Store
 old_data/
 .claude/
+
+# Üretilen tanıtım videoları (promo/ betikleriyle yeniden oluşturulur)
+*.mp4
+*.webm
+promo_out/
+promo_zh/

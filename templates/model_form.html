@@ -12,7 +12,7 @@
      class="btn btn-outline btn-sm"
      style="border-color:#3b82f6;color:#3b82f6;display:flex;align-items:center;gap:6px;">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/><polyline points="9 9 9 9"/></svg>
-    📖 Katalog Oluştur
+    📖 {{ T.make_catalog }}
   </a>
   {% endif %}
 </div>
@@ -70,8 +70,8 @@
             </label>
             <input type="number" name="catalog_sort" class="form-control" min="1" max="999"
                    value="{{ model.catalog_sort if model.catalog_sort and model.catalog_sort != 999 else '' }}"
-                   placeholder="Sıra no (1=ilk, boş=otomatik)" style="max-width:200px;" />
-            <small style="color:var(--text-muted);font-size:11px;">Genel katalogda sıralama ve kapak mozaiği bu numaraya göre belirlenir.</small>
+                   placeholder="{{ T.catalog_sort_ph }}" style="max-width:200px;" />
+            <small style="color:var(--text-muted);font-size:11px;">{{ T.catalog_sort_hint }}</small>
           </div>
           {% endif %}
           {% if user.role == 'admin' and manufacturers %}
@@ -81,7 +81,7 @@
               Varsayılan Üretici
             </label>
             <select name="manufacturer_id" class="form-control">
-              <option value="0">-- Atanmadı --</option>
+              <option value="0">{{ T.opt_not_assigned }}</option>
               {% for mfr in manufacturers %}
               <option value="{{ mfr.id }}" {% if model.manufacturer_id == mfr.id %}selected{% endif %}>{{ mfr.company_name }}</option>
               {% endfor %}
@@ -411,9 +411,9 @@ function addSpecRow(title, desc, imgPath, descEn, descZh, isLine, descRo, video,
       <input type="url" class="spec-video form-control" placeholder="▶ {{ T.spec_video_ph }}"
              value="${_escQ(video)}" style="font-size:12px;" />
       <label class="spec-line-lb" style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12px;color:var(--text-muted);margin-top:2px;"
-             title="İşaretlenirse bu özellik yalnızca 2'li ve üzeri hat tekliflerinde görünür. Tek makinelik tekliflerde gizlenir.">
+             title="{{ T.spec_line_hint }}">
         <input type="checkbox" class="spec-line" ${isLine ? 'checked' : ''} style="width:15px;height:15px;" />
-        <span>🔗 Sadece hat teklifinde göster</span>
+        <span>🔗 {{ T.spec_line_only }}</span>
       </label>
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;margin-top:2px;">

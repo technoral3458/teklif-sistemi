@@ -18,7 +18,7 @@
           <th>#</th>
           <th>{{ T.category_name }}</th>
           <th>{{ T.category_desc }}</th>
-          <th>🔗 Hat</th>
+          <th>🔗 {{ T.cat_line_short }}</th>
           <th></th>
         </tr>
       </thead>
@@ -82,7 +82,7 @@
         <div style="margin-top:12px;">
           <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
             <input type="checkbox" name="is_line_capable" id="catIsLine" value="1" style="width:16px;height:16px;" />
-            <span style="font-size:13px;">🔗 Bu kategoride hat makinesi seçeneği gösterilsin</span>
+            <span style="font-size:13px;">🔗 {{ T.cat_line_capable }}</span>
           </label>
         </div>
         <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
