@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{% set T = _T(user.lang if user else 'tr') %}
+{% block page_title %}{{ T.speclib_title }}{% endblock %}
+
+{% block content %}
+{% set new_count = scan|selectattr('in_library','equalto',false)|list|length %}
+
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+  <form method="get" style="margin:0;">
+    <select name="grp" class="form-control" style="max-width:220px;" onchange="this.form.submit()">
+      <option value="">{{ T.speclib_all_groups }}</option>
+      {% for g in groups %}
+      <option value="{{ g }}" {% if selected_grp == g %}selected{% endif %}>{{ g }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  <input type="text" id="tableSearch" class="search-box" placeholder="{{ T.speclib_search }}" style="max-width:240px;" />
+  <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;">
+    {% if scan %}
+    <form method="post" action="/ozellik-kutuphanesi/import" style="margin:0;"
+          onsubmit="return confirm('{{ T.speclib_import_confirm }}')">
+      <button type="submit" class="btn btn-outline">
+        ⬇ {{ T.speclib_import }}{% if new_count %} ({{ new_count }}){% endif %}
+      </button>
+    </form>
+    {% endif %}
+    <button class="btn btn-primary" onclick="newEntry()">+ {{ T.speclib_new }}</button>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-body" style="font-size:13px;color:var(--text-muted);line-height:1.6;">
+    {{ T.speclib_hint }}
+  </div>
+</div>
+
+<div class="card">
+  <form method="post" action="/ozellik-kutuphanesi/bulk" id="bulkForm-lib">
+    <input type="hidden" name="action" id="bulkAction-lib" value="" />
+  </form>
+  <div class="bulk-bar" id="bulkBar-lib">
+    <button type="button" class="btn btn-outline btn-sm" onclick="bulkAll('lib', true)">
+      ☑ {{ T.bulk_select_all }}</button>
+    <span class="bulk-count"><strong id="bulkNum-lib">0</strong> {{ T.bulk_selected }}</span>
+    <div class="bulk-btns">
+      <button type="button" class="btn btn-danger btn-sm"
+              onclick="bulkDo('lib','delete','{{ T.speclib_noun }}')">🗑 {{ T.bulk_delete }}</button>
+      <button type="button" class="btn btn-ghost btn-sm"
+              onclick="bulkAll('lib',false)">{{ T.bulk_clear }}</button>
+    </div>
+  </div>
+
+  <div class="table-wrap rc-table">
+    <table id="mainTable">
+      <thead>
+        <tr>
+          <th style="width:34px;text-align:center;">
+            <input type="checkbox" class="bulk-master" id="bulkMaster-lib"
+                   onchange="bulkAll('lib', this.checked)" title="{{ T.bulk_select_all }}" />
+          </th>
+          <th style="width:60px;">{{ T.model_image }}</th>
+          <th>{{ T.speclib_feature }}</th>
+          <th class="col-hide-sm">{{ T.speclib_group }}</th>
+          <th class="col-hide-sm">{{ T.speclib_used_in }}</th>
+          <th style="text-align:right;">{{ T.model_actions }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in entries %}
+        <tr>
+          <td style="text-align:center;">
+            <input type="checkbox" name="ids" value="{{ e.id }}" class="bulk-chk"
+                   form="bulkForm-lib" data-pane="lib" onchange="bulkSync('lib')" aria-label="Seç" />
+          </td>
+          <td>
+            {% if e.img %}
+            <img src="/static/{{ e.img }}" alt="" style="width:46px;height:46px;object-fit:cover;border-radius:6px;" />
+            {% else %}
+            <div style="width:46px;height:46px;background:var(--surface-2);border-radius:6px;"></div>
+            {% endif %}
+          </td>
+          <td>
+            <strong>{{ e.title }}</strong>
+            {% if e.description %}
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">{{ e.description[:90] }}{% if e.description|length > 90 %}…{% endif %}</div>
+            {% endif %}
+            <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">
+              {% if e.description_en %}🇬🇧{% endif %}
+              {% if e.description_zh %}🇨🇳{% endif %}
+              {% if e.description_ro %}🇷🇴{% endif %}
+              {% if e.video %}<span style="color:#e67e22;">▶</span>{% endif %}
+            </div>
+          </td>
+          <td class="col-hide-sm">{% if e.grp %}<span class="badge badge-blue">{{ e.grp }}</span>{% endif %}</td>
+          <td class="col-hide-sm">
+            {% if e.used_in %}<span class="badge badge-green">{{ e.used_in }}</span>{% else %}—{% endif %}
+          </td>
+          <td style="text-align:right;white-space:nowrap;">
+            <button class="btn btn-success btn-sm" onclick='openApply({{ e.id }}, {{ e.title|tojson }})'>
+              ➜ {{ T.speclib_apply }}</button>
+            <button class="btn btn-outline btn-sm" onclick='editEntry({{ e|tojson }})'>✏️ {{ T.btn_edit }}</button>
+            <form method="post" action="/ozellik-kutuphanesi/delete" style="display:inline;"
+                  onsubmit="return confirmDelete(this)" data-confirm="'{{ e.title }}'?">
+              <input type="hidden" name="id" value="{{ e.id }}" />
+              <button type="submit" class="btn btn-danger btn-sm">🗑</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:34px;">
+          {{ T.speclib_empty }}
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {# ── Telefon / tablet ── #}
+  <div class="rc-list" style="padding:12px;">
+    {% for e in entries %}
+    <div class="rc">
+      <div class="rc-top">
+        <label class="rc-pick">
+          <input type="checkbox" name="ids" value="{{ e.id }}" class="bulk-chk"
+                 form="bulkForm-lib" data-pane="lib" onchange="bulkSync('lib')" aria-label="Seç" />
+          <span style="display:flex;gap:10px;align-items:flex-start;min-width:0;">
+            {% if e.img %}<img src="/static/{{ e.img }}" alt=""
+                 style="width:42px;height:42px;object-fit:cover;border-radius:6px;flex:none;" />{% endif %}
+            <span style="min-width:0;">
+              <span class="rc-title">{{ e.title }}</span>
+              {% if e.grp %}<span class="rc-meta" style="display:block;">{{ e.grp }}</span>{% endif %}
+            </span>
+          </span>
+        </label>
+        {% if e.used_in %}<span class="badge badge-green" style="flex:none;">{{ e.used_in }}</span>{% endif %}
+      </div>
+      {% if e.description %}<div class="rc-meta">{{ e.description[:120] }}</div>{% endif %}
+      <div class="rc-actions wrap">
+        <button class="btn btn-success btn-sm" onclick='openApply({{ e.id }}, {{ e.title|tojson }})'>➜ {{ T.speclib_apply }}</button>
+        <button class="btn btn-outline btn-sm" onclick='editEntry({{ e|tojson }})'>✏️ {{ T.btn_edit }}</button>
+        <form method="post" action="/ozellik-kutuphanesi/delete" onsubmit="return confirmDelete(this)"
+              data-confirm="'{{ e.title }}'?">
+          <input type="hidden" name="id" value="{{ e.id }}" />
+          <button type="submit" class="btn btn-danger btn-sm">🗑 {{ T.btn_delete }}</button>
+        </form>
+      </div>
+    </div>
+    {% else %}
+    <div class="rc-empty">{{ T.speclib_empty }}</div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- ═══ Ekle / Düzenle ═══ -->
+<div id="entryModal" class="modal-overlay">
+  <div class="modal-box" style="max-width:640px;">
+    <div class="modal-header">
+      <h3 class="modal-title" id="entryModalTitle">{{ T.speclib_new }}</h3>
+      <button class="modal-close" onclick="closeModal('entryModal')">&times;</button>
+    </div>
+    <form method="post" action="/ozellik-kutuphanesi/save">
+      <input type="hidden" name="id" id="eid" value="0" />
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="form-group">
+          <label class="form-label">{{ T.speclib_feature }} *</label>
+          <input type="text" name="title" id="etitle" class="form-control" required
+                 placeholder="{{ T.speclib_title_ph }}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">🇹🇷 {{ T.model_desc }}</label>
+          <textarea name="description" id="edesc" class="form-control" rows="2"></textarea>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label class="form-label">🇬🇧 {{ T.model_desc }} (EN)</label>
+            <textarea name="description_en" id="edesc_en" class="form-control" rows="2"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">🇨🇳 {{ T.model_desc }} (ZH)</label>
+            <textarea name="description_zh" id="edesc_zh" class="form-control" rows="2"></textarea>
+          </div>
+          <div class="form-group" style="grid-column:1/-1;">
+            <label class="form-label">🇷🇴 {{ T.model_desc }} (RO)</label>
+            <textarea name="description_ro" id="edesc_ro" class="form-control" rows="2"></textarea>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label class="form-label">{{ T.speclib_group }}</label>
+            <input type="text" name="grp" id="egrp" class="form-control" list="grpList"
+                   placeholder="{{ T.speclib_group_ph }}" />
+            <datalist id="grpList">
+              {% for g in groups %}<option value="{{ g }}"></option>{% endfor %}
+            </datalist>
+          </div>
+          <div class="form-group">
+            <label class="form-label">▶ {{ T.opt_video_label }}</label>
+            <input type="url" name="video" id="evideo" class="form-control" placeholder="https://youtu.be/..." />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ T.model_image }}</label>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <img id="eimgPreview" src="" style="width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--border);display:none;" />
+            <input type="file" accept="image/*" onchange="uploadLibImage(this)" class="form-control" style="flex:1;" />
+          </div>
+          <input type="hidden" name="img" id="eimg" />
+          <p style="font-size:11px;color:var(--text-muted);margin:6px 0 0;">{{ T.speclib_img_hint }}</p>
+        </div>
+      </div>
+      <div class="card-footer" style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('entryModal')">{{ T.btn_cancel }}</button>
+        <button type="submit" class="btn btn-primary">{{ T.btn_save }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══ Makinelere uygula ═══ -->
+<div id="applyModal" class="modal-overlay">
+  <div class="modal-box" style="max-width:560px;">
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title">{{ T.speclib_apply_title }}</h3>
+        <div id="applyName" style="font-size:12px;color:var(--text-muted);margin-top:2px;"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal('applyModal')">&times;</button>
+    </div>
+    <form method="post" action="/ozellik-kutuphanesi/apply">
+      <input type="hidden" name="lib_id" id="applyLibId" />
+      <div class="modal-body">
+        <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px;">{{ T.speclib_apply_hint }}</p>
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="checkAllModels(true)">{{ T.bulk_select_all }}</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="checkAllModels(false)">{{ T.bulk_clear }}</button>
+        </div>
+        <div style="max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:4px;">
+          {% for m in models %}
+          <label style="display:flex;align-items:center;gap:9px;cursor:pointer;padding:7px 10px;background:var(--surface-2);border-radius:6px;border:1px solid var(--border);">
+            <input type="checkbox" name="model_ids" value="{{ m.id }}" class="apply-model" style="width:16px;height:16px;" />
+            <span style="font-size:13.5px;">{{ m.name }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="card-footer" style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('applyModal')">{{ T.btn_cancel }}</button>
+        <button type="submit" class="btn btn-success">{{ T.speclib_apply }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function newEntry() {
+  document.getElementById('entryModalTitle').textContent = {{ T.speclib_new|tojson }};
+  ['eid','etitle','edesc','edesc_en','edesc_zh','edesc_ro','egrp','evideo','eimg']
+    .forEach(id => document.getElementById(id).value = '');
+  document.getElementById('eid').value = 0;
+  document.getElementById('eimgPreview').style.display = 'none';
+  openModal('entryModal');
+}
+
+function editEntry(e) {
+  document.getElementById('entryModalTitle').textContent = {{ T.speclib_edit|tojson }};
+  document.getElementById('eid').value        = e.id;
+  document.getElementById('etitle').value     = e.title || '';
+  document.getElementById('edesc').value      = e.description || '';
+  document.getElementById('edesc_en').value   = e.description_en || '';
+  document.getElementById('edesc_zh').value   = e.description_zh || '';
+  document.getElementById('edesc_ro').value   = e.description_ro || '';
+  document.getElementById('egrp').value       = e.grp || '';
+  document.getElementById('evideo').value     = e.video || '';
+  document.getElementById('eimg').value       = e.img || '';
+  const p = document.getElementById('eimgPreview');
+  if (e.img) { p.src = '/static/' + e.img; p.style.display = 'block'; }
+  else { p.style.display = 'none'; }
+  openModal('entryModal');
+}
+
+// Resim yükleme, model formundaki özellik resmiyle aynı uca gider
+async function uploadLibImage(input) {
+  if (!input.files || !input.files[0]) return;
+  const fd = new FormData();
+  fd.append('image', input.files[0]);
+  try {
+    const res = await fetch('/models/spec-image', {method:'POST', body:fd});
+    const data = await res.json();
+    if (data.path) {
+      document.getElementById('eimg').value = data.path;
+      const p = document.getElementById('eimgPreview');
+      p.src = '/static/' + data.path;
+      p.style.display = 'block';
+    }
+  } catch (err) { alert('Resim yüklenemedi.'); }
+}
+
+function openApply(id, title) {
+  document.getElementById('applyLibId').value = id;
+  document.getElementById('applyName').textContent = title;
+  checkAllModels(false);
+  openModal('applyModal');
+}
+
+function checkAllModels(state) {
+  document.querySelectorAll('.apply-model').forEach(cb => cb.checked = state);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof initTableSearch === 'function') initTableSearch('tableSearch', 'mainTable');
+});
+</script>
+{% endblock %}
